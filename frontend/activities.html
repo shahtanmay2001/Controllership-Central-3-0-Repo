@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Activities - Controllership Central</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/jquery.dataTables.min.css">
+    <link rel="stylesheet" href="static/css/app.css">
+</head>
+<body>
+    <!-- Sidebar -->
+    <aside class="cc-sidebar">
+        <div class="cc-sidebar-brand">
+            <h2>
+                <span class="brand-icon"><i class="fas fa-chart-line"></i></span>
+                Controllership Central
+            </h2>
+            <p>GFSS Operations</p>
+        </div>
+        <nav class="cc-sidebar-nav">
+            <div class="nav-section">
+                <span class="nav-section-label">Overview</span>
+                <a href="dashboard.html"><i class="fas fa-grid-2"></i> Dashboard</a>
+            </div>
+            <div class="nav-section">
+                <span class="nav-section-label">Activities</span>
+                <a href="activities.html" class="active"><i class="fas fa-tasks"></i> Activities</a>
+                <a href="master-data.html"><i class="fas fa-database"></i> Master Data</a>
+            </div>
+            <div class="nav-section">
+                <span class="nav-section-label">Work Transitions</span>
+                <a href="work-transitions.html"><i class="fas fa-right-left"></i> Work Transitions</a>
+                <a href="issues.html" class="nav-sub-item"><i class="fas fa-circle-exclamation"></i> Work Transition Issue Log</a>
+            </div>
+            <div class="nav-section">
+                <span class="nav-section-label">Operations</span>
+                <a href="mec.html"><i class="fas fa-calendar-check"></i> Month End Checklist</a>
+                <a href="requests.html"><i class="fas fa-file-pen"></i> Update Requests</a>
+            </div>
+            <div class="nav-section">
+                <span class="nav-section-label">Insights</span>
+                <a href="reports.html"><i class="fas fa-chart-column"></i> Reports</a>
+            </div>
+            <div class="nav-section">
+                <span class="nav-section-label">Administration</span>
+                <a href="admin.html"><i class="fas fa-gear"></i> Admin Operations</a>
+            </div>
+        </nav>
+        <div class="cc-sidebar-user">
+            <div class="user-avatar" id="sidebar-avatar">A</div>
+            <div class="user-info">
+                <span class="user-name" id="sidebar-name">Loading...</span>
+                <span class="user-email" id="sidebar-email">user@eaton.com</span>
+            </div>
+        </div>
+        <div class="cc-sidebar-footer">
+            <a href="#" id="logout-btn"><i class="fas fa-arrow-right-from-bracket"></i> Sign Out</a>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <div class="cc-main">
+        <header class="cc-header">
+            <div class="cc-header-title">
+                <h1><i class="fas fa-tasks"></i> Activities</h1>
+            </div>
+            <div class="cc-header-user">
+                <div class="user-meta" style="text-align:right;">
+                    <span class="user-name" id="user-name">Loading...</span>
+                    <span class="user-email" id="user-email">user@eaton.com</span>
+                </div>
+                <div class="user-avatar" id="user-avatar">A</div>
+            </div>
+        </header>
+
+        <main class="cc-content fade-in">
+            <!-- Filters -->
+            <div class="cc-filters">
+                <div style="display:grid;grid-template-columns:repeat(4,1fr) auto;gap:16px;align-items:end;">
+                    <div>
+                        <label>Search</label>
+                        <input type="text" id="search-input" placeholder="Search activities...">
+                    </div>
+                    <div>
+                        <label>Site</label>
+                        <select id="site-filter">
+                            <option value="">All Sites</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label>Region</label>
+                        <select id="segment-filter">
+                            <option value="">All Regions</option>
+                            <option value="Asia Pac">Asia Pac</option>
+                            <option value="North America">North America</option>
+                            <option value="Europe">Europe</option>
+                            <option value="South America">South America</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label>Critical Only</label>
+                        <select id="status-filter">
+                            <option value="">All</option>
+                            <option value="true">Critical Only</option>
+                            <option value="false">Non-Critical</option>
+                        </select>
+                    </div>
+                    <div style="display:flex;gap:8px;">
+                        <button class="cc-btn cc-btn-primary" id="apply-filters">
+                            <i class="fas fa-filter"></i> Apply
+                        </button>
+                        <button class="cc-btn cc-btn-secondary" id="reset-filters">
+                            <i class="fas fa-rotate-left"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Table -->
+            <div class="cc-card">
+                <div class="cc-card-header">
+                    <h3><i class="fas fa-list" style="color:var(--primary-500);"></i> Activities List</h3>
+                    <div style="display:flex;gap:8px;">
+                        <button class="cc-btn cc-btn-success cc-btn-sm" id="export-excel">
+                            <i class="fas fa-file-excel"></i> Export
+                        </button>
+                    </div>
+                </div>
+                <div class="cc-card-body" style="padding:0 20px 20px;">
+                    <table id="activities-table" class="display" style="width:100%;">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Line #</th>
+                                <th>Activity Type</th>
+                                <th>Sub Activity</th>
+                                <th>Site</th>
+                                <th>Region</th>
+                                <th>Owner</th>
+                                <th>Status</th>
+                                <th>Critical</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- View Activity Modal -->
+    <div class="cc-modal-overlay" id="viewActivityModal">
+        <div class="cc-modal cc-modal-xl">
+            <div class="cc-modal-header">
+                <h3>Activity Details</h3>
+                <button class="cc-modal-close" onclick="closeModal('viewActivityModal')">&times;</button>
+            </div>
+            <div class="cc-modal-body" id="activity-details"></div>
+            <div class="cc-modal-footer">
+                <button class="cc-btn cc-btn-secondary" onclick="closeModal('viewActivityModal')">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Report Issue Modal -->
+    <div class="cc-modal-overlay" id="reportIssueModal">
+        <div class="cc-modal cc-modal-lg">
+            <div class="cc-modal-header">
+                <h3><i class="fas fa-flag"></i> Report Activity Issue / Request Update</h3>
+                <button class="cc-modal-close" onclick="closeModal('reportIssueModal')">&times;</button>
+            </div>
+            <form id="report-issue-form">
+                <div class="cc-modal-body">
+                    <!-- Activity Reference (read-only display) -->
+                    <div class="form-section">
+                        <h4 style="margin-bottom:12px;color:var(--primary-600);"><i class="fas fa-key"></i> Activity Reference <span style="font-size:0.8rem;color:#64748b;font-weight:normal;">(Primary Keys for Mapping)</span></h4>
+                        <!-- Hidden inputs for form submission -->
+                        <input type="hidden" id="issue-activity-id" name="activity_id" required>
+                        <input type="hidden" id="issue-line-number" name="line_number">
+                        <input type="hidden" id="issue-activity-name" name="activity_name">
+                        <input type="hidden" id="issue-activity-type" name="activity_type">
+                        <input type="hidden" id="issue-site-code" name="site_code">
+                        <input type="hidden" id="issue-site-name" name="site">
+                        <input type="hidden" id="issue-region" name="region">
+                        <input type="hidden" id="issue-segment" name="segment">
+                        <input type="hidden" id="issue-employee-id" name="employee_id">
+                        <input type="hidden" id="issue-first-owner" name="first_owner">
+                        <input type="hidden" id="issue-control-id" name="control_id">
+                        <input type="hidden" id="issue-crm-id" name="crm_id">
+                        
+                        <!-- Activity Info Card -->
+                        <div id="activity-info-card" style="background: linear-gradient(135deg, #e0e7ff 0%, #c7d2fe 100%); padding:16px; border-radius:12px; border: 2px solid #818cf8;">
+                            <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+                                <div style="grid-column: 1 / -1; background:#fff; padding:10px 14px; border-radius:8px; border-left:4px solid #4f46e5;">
+                                    <div style="font-size:0.7rem;color:#6366f1;text-transform:uppercase;font-weight:600;letter-spacing:0.5px;">Activity Name</div>
+                                    <div id="card-activity-name" style="font-size:1rem;font-weight:600;color:#1e1b4b;margin-top:2px;">-</div>
+                                </div>
+                                <div style="background:#fff; padding:10px 14px; border-radius:8px;">
+                                    <div style="font-size:0.7rem;color:#6366f1;text-transform:uppercase;font-weight:600;">Activity ID</div>
+                                    <div id="card-activity-id" style="font-family:monospace;font-size:0.95rem;color:#312e81;">-</div>
+                                </div>
+                                <div style="background:#fff; padding:10px 14px; border-radius:8px;">
+                                    <div style="font-size:0.7rem;color:#6366f1;text-transform:uppercase;font-weight:600;">Line Number</div>
+                                    <div id="card-line-number" style="font-family:monospace;font-size:0.95rem;font-weight:700;color:#312e81;">-</div>
+                                </div>
+                                <div style="background:#fff; padding:10px 14px; border-radius:8px;">
+                                    <div style="font-size:0.7rem;color:#6366f1;text-transform:uppercase;font-weight:600;">Activity Type</div>
+                                    <div id="card-activity-type" style="font-size:0.9rem;color:#312e81;">-</div>
+                                </div>
+                                <div style="background:#fff; padding:10px 14px; border-radius:8px;">
+                                    <div style="font-size:0.7rem;color:#6366f1;text-transform:uppercase;font-weight:600;">Site Code</div>
+                                    <div id="card-site-code" style="font-family:monospace;font-size:0.9rem;color:#312e81;">-</div>
+                                </div>
+                                <div style="background:#fff; padding:10px 14px; border-radius:8px;">
+                                    <div style="font-size:0.7rem;color:#6366f1;text-transform:uppercase;font-weight:600;">Site Name</div>
+                                    <div id="card-site-name" style="font-size:0.9rem;color:#312e81;">-</div>
+                                </div>
+                                <div style="background:#fff; padding:10px 14px; border-radius:8px;">
+                                    <div style="font-size:0.7rem;color:#6366f1;text-transform:uppercase;font-weight:600;">Employee ID</div>
+                                    <div id="card-employee-id" style="font-family:monospace;font-size:0.9rem;color:#312e81;">-</div>
+                                </div>
+                                <div style="background:#fff; padding:10px 14px; border-radius:8px;">
+                                    <div style="font-size:0.7rem;color:#6366f1;text-transform:uppercase;font-weight:600;">Current Owner</div>
+                                    <div id="card-owner" style="font-size:0.9rem;color:#312e81;">-</div>
+                                </div>
+                                <div style="background:#fff; padding:10px 14px; border-radius:8px;">
+                                    <div style="font-size:0.7rem;color:#6366f1;text-transform:uppercase;font-weight:600;">Control ID</div>
+                                    <div id="card-control-id" style="font-family:monospace;font-size:0.9rem;color:#312e81;">-</div>
+                                </div>
+                                <div style="background:#fff; padding:10px 14px; border-radius:8px;">
+                                    <div style="font-size:0.7rem;color:#6366f1;text-transform:uppercase;font-weight:600;">Region / Segment</div>
+                                    <div id="card-region-segment" style="font-size:0.9rem;color:#312e81;">-</div>
+                                </div>
+                            </div>
+                            <div style="margin-top:12px;text-align:center;font-size:0.75rem;color:#64748b;"><i class="fas fa-info-circle"></i> These fields are auto-filled and will be stored with the request for mapping purposes</div>
+                        </div>
+                    </div>
+
+                    <!-- Request Type -->
+                    <div class="form-section" style="margin-top:20px;">
+                        <h4 style="margin-bottom:12px;color:var(--primary-600);"><i class="fas fa-clipboard-list"></i> What needs to be updated?</h4>
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label>Request Category <span class="required">*</span></label>
+                                <select id="issue-category" name="request_category" required>
+                                    <option value="">Select category...</option>
+                                    <option value="Data Issue">Data Issue (incorrect/missing info)</option>
+                                    <option value="Ownership Change">Ownership Change</option>
+                                    <option value="Activity Reassignment">Activity Reassignment</option>
+                                    <option value="Location Change">Location/Site Change</option>
+                                    <option value="Process/SOP Issue">Process/SOP Issue</option>
+                                    <option value="Time/Schedule Change">Time/Schedule Change</option>
+                                    <option value="Activity No Longer Needed">Activity No Longer Needed</option>
+                                    <option value="Activity Deferred">Activity Deferred</option>
+                                    <option value="Resource Availability">Resource Availability</option>
+                                    <option value="System Access">System Access Issue</option>
+                                    <option value="Duplicate">Duplicate Activity</option>
+                                    <option value="Other">Other</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>Priority <span class="required">*</span></label>
+                                <select id="issue-priority" name="priority" required>
+                                    <option value="Normal">Normal</option>
+                                    <option value="High">High</option>
+                                    <option value="Urgent">Urgent</option>
+                                    <option value="Low">Low</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Fields to Update -->
+                    <div class="form-section" style="margin-top:20px;">
+                        <h4 style="margin-bottom:12px;color:var(--primary-600);"><i class="fas fa-edit"></i> Specify Fields Requiring Update</h4>
+                        <div class="form-group">
+                            <label>Select Fields to Update <span style="font-size:0.75rem;color:#64748b;">(select all that apply)</span></label>
+                            <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:12px;background:#f8fafc;border-radius:8px;border:1px solid #e2e8f0;">
+                                <label class="checkbox-label"><input type="checkbox" name="fields_to_update" value="Owner/Ownership"> Owner/Ownership</label>
+                                <label class="checkbox-label"><input type="checkbox" name="fields_to_update" value="Site/Location"> Site/Location</label>
+                                <label class="checkbox-label"><input type="checkbox" name="fields_to_update" value="Region/Segment"> Region/Segment</label>
+                                <label class="checkbox-label"><input type="checkbox" name="fields_to_update" value="Activity Description"> Activity Description</label>
+                                <label class="checkbox-label"><input type="checkbox" name="fields_to_update" value="Activity Type"> Activity Type</label>
+                                <label class="checkbox-label"><input type="checkbox" name="fields_to_update" value="SOP Link"> SOP Link</label>
+                                <label class="checkbox-label"><input type="checkbox" name="fields_to_update" value="Frequency"> Frequency</label>
+                                <label class="checkbox-label"><input type="checkbox" name="fields_to_update" value="Time Estimate"> Time Estimate</label>
+                                <label class="checkbox-label"><input type="checkbox" name="fields_to_update" value="Status"> Status</label>
+                                <label class="checkbox-label"><input type="checkbox" name="fields_to_update" value="Month End Flag"> Month End Flag</label>
+                                <label class="checkbox-label"><input type="checkbox" name="fields_to_update" value="Critical Flag"> Critical Flag</label>
+                                <label class="checkbox-label"><input type="checkbox" name="fields_to_update" value="Other"> Other (specify below)</label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Description Section -->
+                    <div class="form-section" style="margin-top:20px;">
+                        <h4 style="margin-bottom:12px;color:var(--primary-600);"><i class="fas fa-comment-dots"></i> Details</h4>
+                        <div class="form-group">
+                            <label>Current Value <span style="font-size:0.75rem;color:#64748b;">(what is currently showing)</span></label>
+                            <textarea id="issue-current-value" name="current_value" rows="2" placeholder="Describe the current/incorrect value..."></textarea>
+                        </div>
+                        <div class="form-group" style="margin-top:12px;">
+                            <label>Expected/Correct Value <span style="font-size:0.75rem;color:#64748b;">(what it should be)</span></label>
+                            <textarea id="issue-expected-value" name="expected_value" rows="2" placeholder="Describe the expected/correct value..."></textarea>
+                        </div>
+                        <div class="form-group" style="margin-top:12px;">
+                            <label>Detailed Description / Reason <span class="required">*</span></label>
+                            <textarea id="issue-description" name="issue_description" rows="4" required placeholder="Explain the issue in detail, why this change is needed..."></textarea>
+                        </div>
+                    </div>
+
+                    <!-- Supporting Info -->
+                    <div class="form-section" style="margin-top:20px;">
+                        <h4 style="margin-bottom:12px;color:var(--primary-600);"><i class="fas fa-paperclip"></i> Supporting Information (Optional)</h4>
+                        <div class="form-group">
+                            <label>Upload Supporting File (CSV, Excel, Screenshot)</label>
+                            <div class="upload-zone" id="issue-upload-zone">
+                                <i class="fas fa-cloud-arrow-up"></i>
+                                <p><strong>Click or drag file here</strong></p>
+                                <p style="font-size:0.72rem;color:#94a3b8;">Accepted: CSV, XLSX, PNG, JPG, PDF (max 5MB)</p>
+                                <input type="file" id="issue-file" name="support_file" accept=".csv,.xlsx,.xls,.png,.jpg,.jpeg,.pdf" style="display:none;">
+                            </div>
+                            <div id="issue-file-name" style="font-size:0.78rem;color:#6366f1;margin-top:4px;"></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="cc-modal-footer">
+                    <button type="button" class="cc-btn cc-btn-secondary" onclick="closeModal('reportIssueModal')">Cancel</button>
+                    <button type="submit" class="cc-btn cc-btn-primary"><i class="fas fa-paper-plane"></i> Submit Request</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://code.jquery.com/jquery-3.7.0.min.js"></script>
+    <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="static/js/api.js"></script>
+    <script src="static/js/utils.js"></script>
+    
+    <script>
+        let activitiesTable;
+        
+        function openModal(id) { document.getElementById(id).classList.add('active'); }
+        function closeModal(id) { document.getElementById(id).classList.remove('active'); }
+        
+        function initTable() {
+            activitiesTable = $('#activities-table').DataTable({
+                processing: true,
+                serverSide: true,
+                pageLength: 50,
+                lengthMenu: [[25, 50, 100, 200], [25, 50, 100, 200]],
+                order: [[0, 'desc']],
+                ajax: {
+                    url: API_BASE_URL + '/activities/dt',
+                    type: 'GET',
+                    headers: api.getAuthHeaders(),
+                    data: function(d) {
+                        // Pass custom filters alongside DataTables params
+                        const site = document.getElementById('site-filter').value;
+                        const region = document.getElementById('segment-filter').value;
+                        const critical = document.getElementById('status-filter').value;
+                        if (site) d.site_code = site;
+                        if (region) d.region = region;
+                        if (critical) d.is_critical = critical;
+                        return d;
+                    },
+                    error: function(xhr, error, thrown) {
+                        console.error('DataTables AJAX error:', error, thrown);
+                        if (xhr.status === 401) {
+                            showToast('Session expired. Please login again.', 'error');
+                        }
+                    }
+                },
+                columns: [
+                    { data: 'id' },
+                    { data: 'line_number' },
+                    { data: 'activity_type' },
+                    { data: 'sub_activity', render: (data) => truncateText(data, 50) },
+                    { data: 'site_name', defaultContent: '-' },
+                    { data: 'region', defaultContent: '-' },
+                    { data: 'first_owner', defaultContent: '-' },
+                    { data: 'status', render: (data) => getStatusBadge(data) },
+                    { data: 'is_critical', render: (data) => data ? 
+                        '<span class="cc-badge cc-badge-danger">Yes</span>' : 
+                        '<span class="cc-badge cc-badge-neutral">No</span>' },
+                    { data: null, orderable: false, render: (data, type, row) => 
+                        `<div style="display:flex;gap:4px;">
+                            <button class="cc-btn cc-btn-primary cc-btn-icon view-activity" data-id="${row.id}" title="View Details"><i class="fas fa-eye"></i></button>
+                            <button class="cc-btn cc-btn-warning cc-btn-icon report-issue" data-id="${row.id}" title="Report Issue"><i class="fas fa-flag"></i></button>
+                        </div>` }
+                ],
+                responsive: true,
+                language: {
+                    search: "_INPUT_",
+                    searchPlaceholder: "Search all activities...",
+                    lengthMenu: "Show _MENU_ entries",
+                    info: "Showing _START_ to _END_ of _TOTAL_ activities",
+                    infoEmpty: "No activities found",
+                    infoFiltered: "(filtered from _MAX_ total)",
+                    emptyTable: "No data available",
+                    loadingRecords: "Loading...",
+                    processing: '<div style="padding:20px;"><i class="fas fa-spinner fa-spin"></i> Loading activities...</div>'
+                },
+                dom: "<'row'<'col-sm-12 col-md-6'l><'col-sm-12 col-md-6'f>>" +
+                     "<'row'<'col-sm-12'tr>>" +
+                     "<'row'<'col-sm-12 col-md-5'i><'col-sm-12 col-md-7'p>>"
+            });
+            
+            $('#activities-table').on('click', '.view-activity', async function() {
+                await viewActivity($(this).data('id'));
+            });
+        }
+        
+        async function viewActivity(id) {
+            try {
+                showLoader();
+                const resp = await api.getActivity(id);
+                const a = resp.success ? resp.data : resp;
+                document.getElementById('activity-details').innerHTML = `
+                    <div class="detail-grid">
+                        <h5 class="detail-section-title">Activity Identification</h5>
+                        <div class="detail-item"><span class="detail-label">ID</span><span class="detail-value">${a.id || '-'}</span></div>
+                        <div class="detail-item"><span class="detail-label">Title</span><span class="detail-value">${a.title || '-'}</span></div>
+                        <div class="detail-item"><span class="detail-label">Line Number</span><span class="detail-value">${a.line_number || '-'}</span></div>
+                        <div class="detail-item"><span class="detail-label">Process (Level 2)</span><span class="detail-value">${a.activity_type || '-'}</span></div>
+                        <div class="detail-item"><span class="detail-label">Sub Process (Level 3)</span><span class="detail-value">${a.sub_activity || '-'}</span></div>
+                        <div class="detail-item"><span class="detail-label">Activity Details (Level 4)</span><span class="detail-value">${a.activity_description || '-'}</span></div>
+                        <div class="detail-item"><span class="detail-label">Activity Type</span><span class="detail-value">${a.activity_type_category || '-'}</span></div>
+
+                        <div class="detail-divider"></div>
+                        <h5 class="detail-section-title">Location & Site</h5>
+                        <div class="detail-item"><span class="detail-label">Region</span><span class="detail-value">${a.region || '-'}</span></div>
+                        <div class="detail-item"><span class="detail-label">Activity Location</span><span class="detail-value">${a.activity_location || '-'}</span></div>
+                        <div class="detail-item"><span class="detail-label">Site ID</span><span class="detail-value">${a.site_code || '-'}</span></div>
+                        <div class="detail-item"><span class="detail-label">Site</span><span class="detail-value">${a.site_name || '-'}</span></div>
+                        <div class="detail-item"><span class="detail-label">Segment</span><span class="detail-value">${a.segment || '-'}</span></div>
+
+                        <div class="detail-divider"></div>
+                        <h5 class="detail-section-title">Classification</h5>
+                        <div class="detail-item"><span class="detail-label">Fin Statement Category</span><span class="detail-value">${a.fin_statement_category || '-'}</span></div>
+                        <div class="detail-item"><span class="detail-label">Normalized Activity Name</span><span class="detail-value">${a.normalized_activity_name || '-'}</span></div>
+                        <div class="detail-item"><span class="detail-label">Purpose</span><span class="detail-value">${a.purpose || '-'}</span></div>
+                        <div class="detail-item"><span class="detail-label">System Application</span><span class="detail-value">${a.system_application || '-'}</span></div>
+                        <div class="detail-item"><span class="detail-label">North Star</span><span class="detail-value">${a.north_star || '-'}</span></div>
+                        <div class="detail-item"><span class="detail-label">GFA FSC</span><span class="detail-value">${a.gfa_fsc || '-'}</span></div>
+
+                        <div class="detail-divider"></div>
+                        <h5 class="detail-section-title">Timing & Frequency</h5>
+                        <div class="detail-item"><span class="detail-label">Frequency</span><span class="detail-value">${a.frequency || '-'}</span></div>
+                        <div class="detail-item"><span class="detail-label">Work Day KPI</span><span class="detail-value">${a.workday_kpi || '-'}</span></div>
+                        <div class="detail-item"><span class="detail-label">Time KPI</span><span class="detail-value">${a.time_kpi || '-'}</span></div>
+                        <div class="detail-item"><span class="detail-label">Week</span><span class="detail-value">${a.week || '-'}</span></div>
+                        <div class="detail-item"><span class="detail-label">Total Estimated Time (min)</span><span class="detail-value">${a.total_estimated_time || '-'}</span></div>
+                        <div class="detail-item"><span class="detail-label">Est Time (hr per frequency)</span><span class="detail-value">${a.est_time || '-'}</span></div>
+
+                        <div class="detail-divider"></div>
+                        <h5 class="detail-section-title">Ownership & Personnel</h5>
+                        <div class="detail-item"><span class="detail-label">Employee ID</span><span class="detail-value">${a.employee_id || '-'}</span></div>
+                        <div class="detail-item"><span class="detail-label">Activity Current Owner</span><span class="detail-value">${a.first_owner || '-'}</span></div>
+                        <div class="detail-item"><span class="detail-label">Owner Email</span><span class="detail-value">${a.first_owner_email || '-'}</span></div>
+                        <div class="detail-item"><span class="detail-label">CRM ID</span><span class="detail-value">${a.crm_id || '-'}</span></div>
+                        <div class="detail-item"><span class="detail-label">CRM Name</span><span class="detail-value">${a.crm_name || '-'}</span></div>
+                        <div class="detail-item"><span class="detail-label">CRM Email</span><span class="detail-value">${a.crm_email || '-'}</span></div>
+                        <div class="detail-item"><span class="detail-label">Responsible ID</span><span class="detail-value">${a.responsible_id || '-'}</span></div>
+                        <div class="detail-item"><span class="detail-label">Responsible Name</span><span class="detail-value">${a.responsible_name || '-'}</span></div>
+                        <div class="detail-item"><span class="detail-label">Responsible Email</span><span class="detail-value">${a.responsible_email || '-'}</span></div>
+                        <div class="detail-item"><span class="detail-label">Activity Current Team Owner</span><span class="detail-value">${a.current_team_owner || '-'}</span></div>
+
+                        <div class="detail-divider"></div>
+                        <h5 class="detail-section-title">Status & Scope</h5>
+                        <div class="detail-item"><span class="detail-label">Activity Status</span><span class="detail-value">${getStatusBadge(a.status)}</span></div>
+                        <div class="detail-item"><span class="detail-label">In Transition Scope</span><span class="detail-value">${a.in_transition_scope || '-'}</span></div>
+                        <div class="detail-item"><span class="detail-label">In Optimization Scope</span><span class="detail-value">${a.in_optimization_scope || '-'}</span></div>
+                        <div class="detail-item"><span class="detail-label">In Month End Checklist</span><span class="detail-value">${a.is_month_end ? '<span class="cc-badge cc-badge-warning">Yes</span>' : '<span class="cc-badge cc-badge-neutral">No</span>'}</span></div>
+                        <div class="detail-item"><span class="detail-label">Is Critical</span><span class="detail-value">${a.is_critical ? '<span class="cc-badge cc-badge-danger">Yes</span>' : '<span class="cc-badge cc-badge-neutral">No</span>'}</span></div>
+                        <div class="detail-item"><span class="detail-label">S.No.</span><span class="detail-value">${a.sequential_number || '-'}</span></div>
+
+                        <div class="detail-divider"></div>
+                        <h5 class="detail-section-title">Controls & SOP</h5>
+                        <div class="detail-item"><span class="detail-label">Control ID</span><span class="detail-value">${a.control_id || '-'}</span></div>
+                        <div class="detail-item"><span class="detail-label">SOP Link</span><span class="detail-value">${a.sop_link ? '<a href="' + a.sop_link + '" target="_blank" class="cc-link">Open SOP</a>' : '-'}</span></div>
+                        <div class="detail-item"><span class="detail-label">SOP Exists</span><span class="detail-value">${a.sop_exist || '-'}</span></div>
+
+                        <div class="detail-divider"></div>
+                        <h5 class="detail-section-title">Controller & Metadata</h5>
+                        <div class="detail-item"><span class="detail-label">Controller Name</span><span class="detail-value">${a.controller_name || '-'}</span></div>
+                        <div class="detail-item"><span class="detail-label">Controller Email</span><span class="detail-value">${a.controller_email || '-'}</span></div>
+                        <div class="detail-item"><span class="detail-label">Created By</span><span class="detail-value">${a.created_by || '-'}</span></div>
+                        <div class="detail-item"><span class="detail-label">Created At</span><span class="detail-value">${formatDate(a.created_at)}</span></div>
+                        <div class="detail-item"><span class="detail-label">Modified By</span><span class="detail-value">${a.updated_by || '-'}</span></div>
+                        <div class="detail-item"><span class="detail-label">Modified At</span><span class="detail-value">${formatDate(a.updated_at)}</span></div>
+                    </div>`;
+                openModal('viewActivityModal');
+            } catch (error) {
+                showToast('Failed to load activity: ' + error.message, 'error');
+            } finally { hideLoader(); }
+        }
+        
+        // Apply filters forces a DataTable reload with new filter params
+        document.getElementById('apply-filters').addEventListener('click', () => {
+            activitiesTable.ajax.reload();
+        });
+        
+        document.getElementById('reset-filters').addEventListener('click', () => {
+            document.getElementById('search-input').value = '';
+            document.getElementById('site-filter').value = '';
+            document.getElementById('segment-filter').value = '';
+            document.getElementById('status-filter').value = '';
+            activitiesTable.search('').ajax.reload();
+        });
+        
+        document.getElementById('export-excel').addEventListener('click', async () => {
+            const params = {};
+            const site = document.getElementById('site-filter').value;
+            const region = document.getElementById('segment-filter').value;
+            const critical = document.getElementById('status-filter').value;
+            if (site) params.site_code = site;
+            if (region) params.region = region;
+            if (critical) params.is_critical = critical;
+            await exportFromDTEndpoint(
+                API_BASE_URL + '/activities/dt',
+                api.getAuthHeaders(),
+                params,
+                [
+                    { key: 'id', label: 'ID' },
+                    { key: 'line_number', label: 'Line #' },
+                    { key: 'activity_type', label: 'Activity Type' },
+                    { key: 'sub_activity', label: 'Sub Activity' },
+                    { key: 'site_name', label: 'Site' },
+                    { key: 'region', label: 'Region' },
+                    { key: 'first_owner', label: 'Owner' },
+                    { key: 'status', label: 'Status' },
+                    { key: 'is_critical', label: 'Critical', formatter: v => v ? 'Yes' : 'No' }
+                ],
+                'Activities'
+            );
+        });
+        
+        // ═══════════════════════════════════════════════════════════════
+        // REPORT ISSUE FUNCTIONALITY
+        // ═══════════════════════════════════════════════════════════════
+        let selectedActivity = null;
+        let activitiesCache = [];
+        
+        // Load activities for dropdown
+        async function loadActivitiesForDropdown() {
+            try {
+                const resp = await api.request('/activities?page=1&page_size=500');
+                if (resp.success && resp.data && resp.data.items) {
+                    activitiesCache = resp.data.items;
+                    const select = document.getElementById('issue-activity-id');
+                    select.innerHTML = '<option value="">Search and select an activity...</option>';
+                    activitiesCache.forEach(a => {
+                        select.insertAdjacentHTML('beforeend', 
+                            `<option value="${a.id}">[${a.line_number || a.id}] ${truncateText(a.activity_description || a.sub_activity || 'Activity', 80)} - ${a.site_name || '-'}</option>`
+                        );
+                    });
+                }
+            } catch (e) {
+                console.error('Failed to load activities for dropdown:', e);
+            }
+        }
+        
+        // Populate activity info card with selected activity data
+        function populateActivityCard(activity) {
+            selectedActivity = activity;
+            const actName = activity.activity_description || activity.sub_activity || activity.activity_type || '-';
+            
+            // Populate hidden inputs for form submission
+            document.getElementById('issue-activity-id').value = activity.id || '';
+            document.getElementById('issue-line-number').value = activity.line_number || '';
+            document.getElementById('issue-activity-name').value = actName;
+            document.getElementById('issue-activity-type').value = activity.activity_type || '';
+            document.getElementById('issue-site-code').value = activity.site_code || '';
+            document.getElementById('issue-site-name').value = activity.site_name || '';
+            document.getElementById('issue-region').value = activity.region || '';
+            document.getElementById('issue-segment').value = activity.segment || '';
+            document.getElementById('issue-employee-id').value = activity.employee_id || '';
+            document.getElementById('issue-first-owner').value = activity.first_owner || '';
+            document.getElementById('issue-control-id').value = activity.control_id || '';
+            document.getElementById('issue-crm-id').value = activity.crm_id || '';
+            
+            // Populate display card
+            document.getElementById('card-activity-name').textContent = actName;
+            document.getElementById('card-activity-id').textContent = activity.id || '-';
+            document.getElementById('card-line-number').textContent = activity.line_number || '-';
+            document.getElementById('card-activity-type').textContent = activity.activity_type || '-';
+            document.getElementById('card-site-code').textContent = activity.site_code || '-';
+            document.getElementById('card-site-name').textContent = activity.site_name || '-';
+            document.getElementById('card-employee-id').textContent = activity.employee_id || '-';
+            document.getElementById('card-owner').textContent = activity.first_owner || '-';
+            document.getElementById('card-control-id').textContent = activity.control_id || '-';
+            document.getElementById('card-region-segment').textContent = `${activity.region || '-'} / ${activity.segment || '-'}`;
+        }
+        
+        // Clear activity card
+        function clearActivityCard() {
+            selectedActivity = null;
+            ['issue-activity-id','issue-line-number','issue-activity-name','issue-activity-type','issue-site-code','issue-site-name','issue-region','issue-segment','issue-employee-id','issue-first-owner','issue-control-id','issue-crm-id'].forEach(id => {
+                document.getElementById(id).value = '';
+            });
+            ['card-activity-name','card-activity-id','card-line-number','card-activity-type','card-site-code','card-site-name','card-employee-id','card-owner','card-control-id','card-region-segment'].forEach(id => {
+                document.getElementById(id).textContent = '-';
+            });
+        }
+        
+        // Open Report Issue modal - from row button (auto-populate activity)
+        $('#activities-table').on('click', '.report-issue', async function() {
+            const actId = $(this).data('id');
+            
+            // Reset form and clear card
+            document.getElementById('report-issue-form').reset();
+            document.getElementById('issue-file-name').textContent = '';
+            clearActivityCard();
+            
+            // Get activity data from table row or fetch it
+            const rowData = $('#activities-table').DataTable().row($(this).closest('tr')).data();
+            if (rowData) {
+                populateActivityCard(rowData);
+            } else {
+                // Fallback: fetch from activities cache or API
+                try {
+                    await loadActivitiesForDropdown();
+                    const activity = activitiesCache.find(a => a.id === actId);
+                    if (activity) populateActivityCard(activity);
+                } catch(e) { console.error('Failed to load activity:', e); }
+            }
+            
+            openModal('reportIssueModal');
+        });
+        
+        // File upload handling
+        const issueUploadZone = document.getElementById('issue-upload-zone');
+        const issueFile = document.getElementById('issue-file');
+        
+        issueUploadZone.addEventListener('click', () => issueFile.click());
+        issueUploadZone.addEventListener('dragover', (e) => { e.preventDefault(); issueUploadZone.classList.add('dragover'); });
+        issueUploadZone.addEventListener('dragleave', () => issueUploadZone.classList.remove('dragover'));
+        issueUploadZone.addEventListener('drop', (e) => { 
+            e.preventDefault(); 
+            issueUploadZone.classList.remove('dragover'); 
+            issueFile.files = e.dataTransfer.files; 
+            showIssueFileName(); 
+        });
+        issueFile.addEventListener('change', showIssueFileName);
+        
+        function showIssueFileName() {
+            const file = issueFile.files[0];
+            document.getElementById('issue-file-name').textContent = file ? 
+                `${file.name} (${(file.size / 1024).toFixed(1)} KB)` : '';
+        }
+        
+        // Submit Report Issue form
+        document.getElementById('report-issue-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const form = e.target;
+            const activityId = form.activity_id.value;
+            
+            if (!activityId) {
+                showToast('Activity not selected. Please use Report Issue button from activity row.', 'error');
+                return;
+            }
+            
+            // Get selected fields to update
+            const fieldsToUpdate = Array.from(form.querySelectorAll('input[name="fields_to_update"]:checked'))
+                .map(cb => cb.value)
+                .join(', ');
+            
+            // Build form data - use hidden inputs which are already populated
+            const fd = new FormData();
+            fd.append('activity_id', form.activity_id.value);
+            fd.append('request_category', form.request_category.value);
+            fd.append('priority', form.priority.value);
+            fd.append('fields_to_update', fieldsToUpdate);
+            fd.append('current_value', form.current_value.value || '');
+            fd.append('expected_value', form.expected_value.value || '');
+            fd.append('issue_description', form.issue_description.value);
+            
+            // Include activity reference keys from hidden inputs (already populated)
+            fd.append('line_number', form.line_number.value || '');
+            fd.append('activity_name', form.activity_name.value || '');
+            fd.append('activity_type', form.activity_type.value || '');
+            fd.append('activity_details', form.activity_name.value || '');
+            fd.append('site', form.site.value || '');
+            fd.append('site_code', form.site_code.value || '');
+            fd.append('region', form.region.value || '');
+            fd.append('segment', form.segment.value || '');
+            fd.append('employee_id', form.employee_id.value || '');
+            fd.append('first_owner', form.first_owner.value || '');
+            fd.append('control_id', form.control_id.value || '');
+            fd.append('crm_id', form.crm_id.value || '');
+            
+            // Add file if present
+            const file = form.support_file.files[0];
+            if (file) {
+                fd.append('file', file);
+            }
+            
+            try {
+                showLoader();
+                const resp = await fetch('/api/v1/activity-issues/report', {
+                    method: 'POST',
+                    body: fd
+                });
+                const data = await resp.json();
+                
+                if (resp.ok && data.success) {
+                    showToast(`Request ${data.data.request_number} submitted successfully!`, 'success');
+                    closeModal('reportIssueModal');
+                    form.reset();
+                    clearActivityCard();
+                    document.getElementById('issue-file-name').textContent = '';
+                } else {
+                    throw new Error(data.detail || data.message || 'Failed to submit request');
+                }
+            } catch (error) {
+                showToast('Failed to submit: ' + error.message, 'error');
+            } finally {
+                hideLoader();
+            }
+        });
+        
+        initTable();
+    </script>
+</body>
+</html>

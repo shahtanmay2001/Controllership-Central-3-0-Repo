@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Update Requests - Controllership Central</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/jquery.dataTables.min.css">
+    <link rel="stylesheet" href="static/css/app.css">
+</head>
+<body>
+    <!-- Sidebar -->
+    <aside class="cc-sidebar">
+        <div class="cc-sidebar-brand">
+            <h2><span class="brand-icon"><i class="fas fa-chart-line"></i></span> Controllership Central</h2>
+            <p>GFSS Operations</p>
+        </div>
+        <nav class="cc-sidebar-nav">
+            <div class="nav-section">
+                <span class="nav-section-label">Main</span>
+                <a href="dashboard.html"><i class="fas fa-grid-2"></i> Dashboard</a>
+                <a href="activities.html"><i class="fas fa-tasks"></i> Activities</a>
+                <a href="work-transitions.html"><i class="fas fa-right-left"></i> Work Transitions</a>
+            </div>
+            <div class="nav-section">
+                <span class="nav-section-label">Operations</span>
+                <a href="issues.html"><i class="fas fa-circle-exclamation"></i> Issue Log</a>
+                <a href="mec.html"><i class="fas fa-calendar-check"></i> Month End Checklist</a>
+                <a href="requests.html" class="active"><i class="fas fa-file-pen"></i> Update Requests</a>
+            </div>
+            <div class="nav-section">
+                <span class="nav-section-label">Insights</span>
+                <a href="reports.html"><i class="fas fa-chart-column"></i> Reports</a>
+            </div>
+            <div class="nav-section">
+                <span class="nav-section-label">Administration</span>
+                <a href="admin.html"><i class="fas fa-gear"></i> Admin Operations</a>
+            </div>
+        </nav>
+        <div class="cc-sidebar-user">
+            <div class="user-avatar" id="sidebar-avatar">A</div>
+            <div class="user-info">
+                <span class="user-name" id="sidebar-name">Loading...</span>
+                <span class="user-email" id="sidebar-email">user@eaton.com</span>
+            </div>
+        </div>
+        <div class="cc-sidebar-footer">
+            <a href="#" id="logout-btn"><i class="fas fa-arrow-right-from-bracket"></i> Sign Out</a>
+        </div>
+    </aside>
+
+    <div class="cc-main">
+        <header class="cc-header">
+            <div class="cc-header-title">
+                <h1><i class="fas fa-file-pen"></i> Record Update Requests</h1>
+            </div>
+            <div class="cc-header-user">
+                <div class="user-meta" style="text-align:right;">
+                    <span class="user-name" id="user-name">Loading...</span>
+                    <span class="user-email" id="user-email">user@eaton.com</span>
+                </div>
+                <div class="user-avatar" id="user-avatar">A</div>
+            </div>
+        </header>
+
+        <main class="cc-content fade-in">
+            <!-- Request Type Summary Cards -->
+            <div style="display:grid;grid-template-columns:repeat(3,1fr) repeat(3,1fr);gap:14px;margin-bottom:24px;">
+                <div class="stat-card" style="cursor:pointer;" onclick="loadCategory('cr')">
+                    <div>
+                        <div class="stat-label">Activities</div>
+                        <div class="stat-value" id="cr-count">-</div>
+                    </div>
+                    <div class="stat-icon indigo"><i class="fas fa-database"></i></div>
+                </div>
+                <div class="stat-card" style="cursor:pointer;" onclick="loadCategory('wt')">
+                    <div>
+                        <div class="stat-label">Work Transitions</div>
+                        <div class="stat-value" id="wt-count">-</div>
+                    </div>
+                    <div class="stat-icon amber"><i class="fas fa-right-left"></i></div>
+                </div>
+                <div class="stat-card" style="cursor:pointer;" onclick="loadCategory('employee')">
+                    <div>
+                        <div class="stat-label">Employees</div>
+                        <div class="stat-value" id="emp-count">-</div>
+                    </div>
+                    <div class="stat-icon emerald"><i class="fas fa-users"></i></div>
+                </div>
+                <div class="stat-card" style="cursor:pointer;" onclick="loadCategory('site')">
+                    <div>
+                        <div class="stat-label">Sites</div>
+                        <div class="stat-value" id="site-count">-</div>
+                    </div>
+                    <div class="stat-icon red"><i class="fas fa-building"></i></div>
+                </div>
+                <div class="stat-card" style="cursor:pointer;" onclick="loadCategory('project')">
+                    <div>
+                        <div class="stat-label">Projects</div>
+                        <div class="stat-value" id="proj-count">-</div>
+                    </div>
+                    <div class="stat-icon violet"><i class="fas fa-project-diagram"></i></div>
+                </div>
+                <div class="stat-card" style="cursor:pointer;" onclick="loadCategory('control')">
+                    <div>
+                        <div class="stat-label">Controls</div>
+                        <div class="stat-value" id="ctrl-count">-</div>
+                    </div>
+                    <div class="stat-icon pink"><i class="fas fa-shield-halved"></i></div>
+                </div>
+            </div>
+
+            <!-- Table -->
+            <div class="cc-card">
+                <div class="cc-card-header">
+                    <h3><i class="fas fa-list" style="color:var(--primary-500);"></i> <span id="table-title">Update Requests</span></h3>
+                    <button class="cc-btn cc-btn-success cc-btn-sm" id="export-excel">
+                        <i class="fas fa-file-excel"></i> Export
+                    </button>
+                </div>
+                <div class="cc-card-body" style="padding:0 20px 20px;">
+                    <table id="requests-table" class="display" style="width:100%;">
+                        <thead>
+                            <tr>
+                                <th>Request #</th>
+                                <th>Type</th>
+                                <th>Reason</th>
+                                <th>Requested By</th>
+                                <th>Status</th>
+                                <th>Date</th>
+                                <th>Priority</th>
+                                <th>Uploaded File</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="https://code.jquery.com/jquery-3.7.0.min.js"></script>
+    <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="static/js/api.js"></script>
+    <script src="static/js/utils.js"></script>
+
+    <script>
+        let requestsTable;
+        let currentCategory = 'cr';
+
+        function initTable() {
+            requestsTable = $('#requests-table').DataTable(getDataTableConfig({
+                columns: [
+                    { data: 'request_number', defaultContent: '-' },
+                    { data: 'request_type', defaultContent: '-' },
+                    { data: 'reason_for_change', render: (data) => truncateText(data, 60) },
+                    { data: 'requested_by', defaultContent: '-' },
+                    { data: 'status', render: (data) => getStatusBadge(data) },
+                    { data: 'request_date', render: (data) => formatDate(data) },
+                    { data: 'priority', defaultContent: 'Normal', render: (data) => {
+                        const colors = { 'Urgent': 'cc-badge-danger', 'High': 'cc-badge-warning', 'Normal': 'cc-badge-info', 'Low': 'cc-badge-neutral' };
+                        return `<span class="cc-badge ${colors[data] || 'cc-badge-neutral'}">${data || 'Normal'}</span>`;
+                    }},
+                    { data: 'uploaded_file_path', defaultContent: '-', render: (data) => {
+                        if (!data) return '<span class="text-muted">-</span>';
+                        // Handle both forward and backslash separators
+                        const normalizedPath = data.replace(/\\/g, '/');
+                        const fileName = normalizedPath.split('/').pop();
+                        return `<a href="/api/v1/admin/uploads/${encodeURIComponent(data)}" target="_blank" title="Download ${fileName}" class="cc-link"><i class="fas fa-file-csv"></i> ${truncateText(fileName, 20)}</a>`;
+                    }}
+                ]
+            }));
+        }
+
+        const categoryLabels = {
+            cr: 'Central Repository Update Requests',
+            wt: 'Work Transition Update Requests',
+            employee: 'Employee Update Requests',
+            site: 'Site Update Requests',
+            project: 'Project Update Requests',
+            control: 'Control Update Requests'
+        };
+
+        async function loadCategory(category) {
+            currentCategory = category;
+            document.getElementById('table-title').textContent = categoryLabels[category] || 'Update Requests';
+            
+            try {
+                showLoader();
+                const response = await api.getUpdateRequests(category, { page: 1, page_size: 5000 });
+                let data = [];
+                if (response.success && response.data) data = response.data.items || [];
+
+                requestsTable.clear();
+                if (data.length > 0) requestsTable.rows.add(data);
+                requestsTable.draw();
+            } catch (error) {
+                console.error('Load requests error:', error);
+                let msg = 'Unknown error';
+                if (error instanceof Error) {
+                    msg = error.message;
+                } else if (typeof error === 'string') {
+                    msg = error;
+                } else if (error && typeof error === 'object') {
+                    msg = error.detail || error.message || error.error || JSON.stringify(error);
+                }
+                showToast('Failed to load requests: ' + msg, 'error');
+            } finally {
+                hideLoader();
+            }
+        }
+
+        async function loadCounts() {
+            const categories = ['cr', 'wt', 'employee', 'site', 'project', 'control'];
+            const ids = ['cr-count', 'wt-count', 'emp-count', 'site-count', 'proj-count', 'ctrl-count'];
+            
+            for (let i = 0; i < categories.length; i++) {
+                try {
+                    const response = await api.getUpdateRequests(categories[i], { page: 1, page_size: 1 });
+                    if (response.success && response.data) {
+                        document.getElementById(ids[i]).textContent = (response.data.total || 0).toLocaleString();
+                    }
+                } catch (e) {
+                    document.getElementById(ids[i]).textContent = '0';
+                }
+            }
+        }
+
+        document.getElementById('export-excel').addEventListener('click', () => {
+            exportToExcel('requests-table', 'Update_Requests_' + currentCategory);
+        });
+
+        initTable();
+        loadCounts();
+        loadCategory('cr');
+    </script>
+</body>
+</html>

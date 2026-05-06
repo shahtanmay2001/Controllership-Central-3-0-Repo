@@ -1,0 +1,1785 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Operations - Controllership Central</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/jquery.dataTables.min.css">
+    <link rel="stylesheet" href="static/css/app.css">
+    <style>
+        /* Admin Page Specific Styles */
+        .admin-tabs {
+            display: flex;
+            gap: 2px;
+            border-bottom: 1px solid var(--secondary-200);
+            margin-bottom: 20px;
+            overflow-x: auto;
+            background: var(--secondary-50);
+            padding: 4px 4px 0;
+            border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+        }
+        .admin-tab {
+            padding: 10px 16px;
+            font-size: 0.813rem;
+            font-weight: 500;
+            color: var(--secondary-500);
+            cursor: pointer;
+            border-bottom: 2px solid transparent;
+            margin-bottom: -1px;
+            white-space: nowrap;
+            transition: all 0.15s ease;
+            border-radius: var(--radius) var(--radius) 0 0;
+            background: transparent;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .admin-tab:hover {
+            color: var(--primary-600);
+            background: rgba(139, 92, 246, 0.05);
+        }
+        .admin-tab.active {
+            color: var(--primary-600);
+            background: #ffffff;
+            border-bottom-color: var(--primary-600);
+        }
+        .admin-tab i { font-size: 0.875rem; }
+        .tab-panel { display: none; }
+        .tab-panel.active { display: block; animation: fadeIn 0.2s ease; }
+        .entity-panel { display: none; }
+        .entity-panel.active { display: block; animation: fadeIn 0.2s ease; }
+        
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 16px;
+        }
+        .form-grid.cols-3 { grid-template-columns: repeat(3, 1fr); }
+        
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        .form-group label {
+            font-size: 0.688rem;
+            font-weight: 600;
+            color: var(--secondary-600);
+            text-transform: uppercase;
+            letter-spacing: 0.03em;
+        }
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            height: 36px;
+            padding: 0 12px;
+            border: 1px solid var(--secondary-200);
+            border-radius: var(--radius);
+            font-size: 0.813rem;
+            font-family: var(--font-sans);
+            color: var(--secondary-900);
+            transition: all 0.15s ease;
+            background: #ffffff;
+        }
+        .form-group textarea {
+            height: auto;
+            min-height: 80px;
+            padding: 10px 12px;
+        }
+        .form-group input:hover,
+        .form-group select:hover,
+        .form-group textarea:hover {
+            border-color: var(--secondary-300);
+        }
+        .form-group input:focus,
+        .form-group select:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: var(--primary-500);
+            box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.1);
+        }
+        .form-group input::placeholder { color: var(--secondary-400); }
+        
+        .form-actions {
+            display: flex;
+            gap: 8px;
+            margin-top: 20px;
+            justify-content: flex-end;
+            padding-top: 16px;
+            border-top: 1px solid var(--secondary-100);
+        }
+        
+        .entity-tabs {
+            display: flex;
+            gap: 6px;
+            margin-bottom: 16px;
+            flex-wrap: wrap;
+        }
+        .entity-tab {
+            padding: 7px 14px;
+            font-size: 0.75rem;
+            font-weight: 500;
+            border-radius: var(--radius);
+            cursor: pointer;
+            border: 1px solid var(--secondary-200);
+            color: var(--secondary-600);
+            background: #ffffff;
+            transition: all 0.15s ease;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .entity-tab:hover:not(.active) {
+            background: var(--secondary-50);
+            border-color: var(--secondary-300);
+        }
+        .entity-tab.active {
+            background: var(--primary-600);
+            color: #ffffff;
+            border-color: var(--primary-600);
+        }
+        .entity-tab i { font-size: 0.813rem; }
+        
+        .upload-zone {
+            border: 2px dashed var(--secondary-300);
+            border-radius: var(--radius-lg);
+            padding: 32px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            background: var(--secondary-50);
+        }
+        .upload-zone:hover {
+            border-color: var(--primary-500);
+            background: var(--primary-50);
+        }
+        .upload-zone.dragover {
+            border-color: var(--primary-600);
+            background: var(--primary-50);
+        }
+        .upload-zone i {
+            font-size: 2rem;
+            color: var(--secondary-400);
+            margin-bottom: 12px;
+            display: block;
+        }
+        .upload-zone p {
+            font-size: 0.813rem;
+            color: var(--secondary-500);
+            margin: 4px 0;
+        }
+        
+        .result-box {
+            padding: 14px 16px;
+            border-radius: var(--radius);
+            margin-top: 12px;
+            font-size: 0.813rem;
+            border: 1px solid transparent;
+        }
+        .result-box.success {
+            background: var(--success-50);
+            border-color: #a7f3d0;
+            color: var(--success-700);
+        }
+        .result-box.error {
+            background: var(--danger-50);
+            border-color: #fda4af;
+            color: #be123c;
+        }
+        .result-box.info {
+            background: var(--info-50);
+            border-color: #7dd3fc;
+            color: #0369a1;
+        }
+    </style>
+</head>
+<body>
+    <!-- Sidebar -->
+    <aside class="cc-sidebar">
+        <div class="cc-sidebar-brand">
+            <h2><span class="brand-icon"><i class="fas fa-chart-line"></i></span> Controllership Central</h2>
+            <p>GFSS Operations</p>
+        </div>
+        <nav class="cc-sidebar-nav">
+            <div class="nav-section">
+                <span class="nav-section-label">Overview</span>
+                <a href="dashboard.html"><i class="fas fa-grid-2"></i> Dashboard</a>
+            </div>
+            <div class="nav-section">
+                <span class="nav-section-label">Activities</span>
+                <a href="activities.html"><i class="fas fa-tasks"></i> Activities</a>
+                <a href="master-data.html"><i class="fas fa-database"></i> Master Data</a>
+            </div>
+            <div class="nav-section">
+                <span class="nav-section-label">Work Transitions</span>
+                <a href="work-transitions.html"><i class="fas fa-right-left"></i> Work Transitions</a>
+                <a href="issues.html" class="nav-sub-item"><i class="fas fa-circle-exclamation"></i> Work Transition Issue Log</a>
+            </div>
+            <div class="nav-section">
+                <span class="nav-section-label">Operations</span>
+                <a href="mec.html"><i class="fas fa-calendar-check"></i> Month End Checklist</a>
+                <a href="requests.html"><i class="fas fa-file-pen"></i> Update Requests</a>
+            </div>
+            <div class="nav-section">
+                <span class="nav-section-label">Insights</span>
+                <a href="reports.html"><i class="fas fa-chart-column"></i> Reports</a>
+            </div>
+            <div class="nav-section">
+                <span class="nav-section-label">Administration</span>
+                <a href="admin.html" class="active"><i class="fas fa-gear"></i> Admin Operations</a>
+            </div>
+        </nav>
+        <div class="cc-sidebar-user">
+            <div class="user-avatar" id="sidebar-avatar">A</div>
+            <div class="user-info">
+                <span class="user-name" id="sidebar-name">Loading...</span>
+                <span class="user-email" id="sidebar-email">user@eaton.com</span>
+            </div>
+        </div>
+        <div class="cc-sidebar-footer">
+            <a href="#" id="logout-btn"><i class="fas fa-arrow-right-from-bracket"></i> Sign Out</a>
+        </div>
+    </aside>
+
+    <div class="cc-main">
+        <header class="cc-header">
+            <div class="cc-header-title">
+                <h1><i class="fas fa-gear" style="color:var(--primary-500);margin-right:8px;font-size:1rem;"></i> Admin Operations</h1>
+            </div>
+            <div class="cc-header-user">
+                <div class="user-meta" style="text-align:right;">
+                    <span class="user-name" id="user-name">Loading...</span>
+                    <span class="user-email" id="user-email">user@eaton.com</span>
+                </div>
+                <div class="user-avatar" id="user-avatar">A</div>
+            </div>
+        </header>
+
+        <main class="cc-content fade-in">
+            <!-- KPI Summary Row -->
+            <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:14px;margin-bottom:20px;">
+                <div class="stat-card"><div><div class="stat-label">Employees</div><div class="stat-value" id="kpi-employees">-</div></div><div class="stat-icon emerald"><i class="fas fa-users"></i></div></div>
+                <div class="stat-card"><div><div class="stat-label">Sites</div><div class="stat-value" id="kpi-sites">-</div></div><div class="stat-icon indigo"><i class="fas fa-building"></i></div></div>
+                <div class="stat-card"><div><div class="stat-label">Projects</div><div class="stat-value" id="kpi-projects">-</div></div><div class="stat-icon amber"><i class="fas fa-project-diagram"></i></div></div>
+                <div class="stat-card"><div><div class="stat-label">Controls</div><div class="stat-value" id="kpi-controls">-</div></div><div class="stat-icon red"><i class="fas fa-shield-halved"></i></div></div>
+                <div class="stat-card"><div><div class="stat-label">Pending Requests</div><div class="stat-value" id="kpi-pending">-</div></div><div class="stat-icon" style="background:#fdf2f8;color:#ec4899;"><i class="fas fa-clock"></i></div></div>
+            </div>
+
+            <!-- Tabs -->
+            <div class="admin-tabs">
+                <div class="admin-tab active" data-tab="entities"><i class="fas fa-database"></i> Entity Management</div>
+                <div class="admin-tab" data-tab="rur"><i class="fas fa-file-pen"></i> Update Requests</div>
+                <div class="admin-tab" data-tab="activity-ops"><i class="fas fa-cogs"></i> Activity Operations</div>
+                <div class="admin-tab" data-tab="bulk"><i class="fas fa-upload"></i> Bulk Upload</div>
+                <div class="admin-tab" data-tab="general"><i class="fas fa-headset"></i> General Requests</div>
+                <div class="admin-tab" data-tab="audit"><i class="fas fa-clipboard-list"></i> Audit Log</div>
+            </div>
+
+            <!-- ============ TAB 1: Entity Management ============ -->
+            <div class="tab-panel active" id="panel-entities">
+                <div class="entity-tabs">
+                    <div class="entity-tab active" data-entity="employees"><i class="fas fa-users"></i> Employees</div>
+                    <div class="entity-tab" data-entity="sites"><i class="fas fa-building"></i> Sites</div>
+                    <div class="entity-tab" data-entity="projects"><i class="fas fa-project-diagram"></i> Projects</div>
+                    <div class="entity-tab" data-entity="controls"><i class="fas fa-shield-halved"></i> Controls</div>
+                </div>
+
+                <!-- Employee Form -->
+                <div class="entity-panel active" id="entity-employees">
+                    <div class="cc-card">
+                        <div class="cc-card-header"><h3><i class="fas fa-user-plus" style="color:var(--primary-500);"></i> Add / Edit Employee</h3>
+                            <span class="cc-badge cc-badge-info" style="font-size:.7rem;">Replaces: AOAddNewUser, AOEditUser flows</span></div>
+                        <div class="cc-card-body">
+                            <form id="employeeForm">
+                                <input type="hidden" id="emp-edit-id" value="">
+                                <div class="form-grid">
+                                    <div class="form-group"><label>Employee Number *</label><input type="text" id="emp-number" required placeholder="e.g. E1234567"></div>
+                                    <div class="form-group"><label>Employee Name *</label><input type="text" id="emp-name" required placeholder="Last, First"></div>
+                                    <div class="form-group"><label>Email</label><input type="text" id="emp-email" placeholder="name@eaton.com"></div>
+                                    <div class="form-group"><label>User Type</label><select id="emp-type"><option value="User">User</option><option value="Admin">Admin</option><option value="Super Admin">Super Admin</option></select></div>
+                                    <div class="form-group"><label>Location</label><input type="text" id="emp-location" placeholder="e.g. NAC, Plant, SSC"></div>
+                                    <div class="form-group"><label>Manager Email</label><input type="text" id="emp-manager" placeholder="manager@eaton.com"></div>
+                                </div>
+                                <div class="form-actions">
+                                    <button type="button" class="cc-btn cc-btn-outline" onclick="resetEmployeeForm()">Clear</button>
+                                    <button type="submit" class="cc-btn cc-btn-primary"><i class="fas fa-save"></i> Save Employee</button>
+                                </div>
+                            </form>
+                            <div id="emp-result"></div>
+                        </div>
+                    </div>
+                    <div class="cc-card" style="margin-top:16px;">
+                        <div class="cc-card-header"><h3><i class="fas fa-list"></i> Employee Directory</h3>
+                            <div style="display:flex;gap:8px;"><input class="cc-input" type="text" id="emp-search" placeholder="Search..." style="width:200px;">
+                            <button class="cc-btn cc-btn-sm cc-btn-primary" onclick="loadEmployees()"><i class="fas fa-search"></i></button></div></div>
+                        <div class="cc-card-body" style="padding:0;overflow-x:auto;">
+                            <table id="empTable" class="cc-table" style="width:100%;"><thead><tr><th>ID</th><th>Number</th><th>Name</th><th>Email</th><th>Type</th><th>Location</th><th>Active</th><th>Actions</th></tr></thead><tbody></tbody></table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Site Form -->
+                <div class="entity-panel" id="entity-sites">
+                    <div class="cc-card">
+                        <div class="cc-card-header"><h3><i class="fas fa-building" style="color:#06b6d4;"></i> Add / Edit Site</h3>
+                            <span class="cc-badge cc-badge-info" style="font-size:.7rem;">Replaces: AOAddSite, AOEditSite flows</span></div>
+                        <div class="cc-card-body">
+                            <form id="siteForm">
+                                <input type="hidden" id="site-edit-id" value="">
+                                <div class="form-grid cols-3">
+                                    <div class="form-group"><label>Site Code *</label><input type="text" id="site-code" required placeholder="e.g. 1234"></div>
+                                    <div class="form-group"><label>Site Name *</label><input type="text" id="site-name" required placeholder="Site name"></div>
+                                    <div class="form-group"><label>Site</label><input type="text" id="site-site" placeholder="Site label"></div>
+                                    <div class="form-group"><label>Region</label><select id="site-region"><option value="">Select</option><option>Asia Pac</option><option>North America</option><option>Europe</option><option>South America</option></select></div>
+                                    <div class="form-group"><label>Segment</label><input type="text" id="site-segment" placeholder="e.g. Electrical"></div>
+                                    <div class="form-group"><label>Sector</label><input type="text" id="site-sector" placeholder="e.g. Electrical"></div>
+                                    <div class="form-group"><label>Division</label><input type="text" id="site-division" placeholder="e.g. Americas"></div>
+                                    <div class="form-group"><label>Zone</label><input type="text" id="site-zone" placeholder="e.g. US East"></div>
+                                    <div class="form-group"><label>Country</label><input type="text" id="site-country" placeholder="e.g. United States"></div>
+                                    <div class="form-group"><label>Location</label><input type="text" id="site-location" placeholder="City, Country"></div>
+                                    <div class="form-group"><label>Controller ID</label><input type="text" id="site-controller-id" placeholder="Controller employee ID"></div>
+                                    <div class="form-group"><label>Controller Name</label><input type="text" id="site-controller-name" placeholder="Controller name"></div>
+                                    <div class="form-group"><label>Site Controller Email</label><input type="text" id="site-controller" placeholder="controller@eaton.com"></div>
+                                    <div class="form-group"><label>TM Email</label><input type="text" id="site-tm" placeholder="tm@eaton.com"></div>
+                                    <div class="form-group"><label>PM Email</label><input type="text" id="site-pm" placeholder="pm@eaton.com"></div>
+                                </div>
+                                <div class="form-actions">
+                                    <button type="button" class="cc-btn cc-btn-outline" onclick="resetSiteForm()">Clear</button>
+                                    <button type="submit" class="cc-btn cc-btn-primary"><i class="fas fa-save"></i> Save Site</button>
+                                </div>
+                            </form>
+                            <div id="site-result"></div>
+                        </div>
+                    </div>
+                    <div class="cc-card" style="margin-top:16px;">
+                        <div class="cc-card-header"><h3><i class="fas fa-list"></i> Site Directory</h3>
+                            <div style="display:flex;gap:8px;"><input class="cc-input" type="text" id="site-search" placeholder="Search..." style="width:200px;">
+                            <button class="cc-btn cc-btn-sm cc-btn-primary" onclick="loadSites()"><i class="fas fa-search"></i></button></div></div>
+                        <div class="cc-card-body" style="padding:0;overflow-x:auto;">
+                            <table id="siteTable" class="cc-table" style="width:100%;"><thead><tr><th>ID</th><th>Code</th><th>Name</th><th>Region</th><th>Segment</th><th>Location</th><th>Active</th><th>Actions</th></tr></thead><tbody></tbody></table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Project Form -->
+                <div class="entity-panel" id="entity-projects">
+                    <div class="cc-card">
+                        <div class="cc-card-header"><h3><i class="fas fa-project-diagram" style="color:#f59e0b;"></i> Add / Edit Project</h3>
+                            <span class="cc-badge cc-badge-info" style="font-size:.7rem;">Replaces: AOAddProject, AOEditProject flows</span></div>
+                        <div class="cc-card-body">
+                            <form id="projectForm">
+                                <input type="hidden" id="proj-edit-id" value="">
+                                <div class="form-grid">
+                                    <div class="form-group"><label>Project Code *</label><input type="text" id="proj-code" required placeholder="e.g. PRJ-001"></div>
+                                    <div class="form-group"><label>Project Name *</label><input type="text" id="proj-name" required placeholder="Project name"></div>
+                                    <div class="form-group"><label>Description</label><textarea id="proj-desc" rows="2" placeholder="Description"></textarea></div>
+                                    <div class="form-group"><label>Type</label><input type="text" id="proj-type" placeholder="e.g. Migration, Optimization"></div>
+                                    <div class="form-group"><label>Manager Email</label><input type="text" id="proj-manager" placeholder="pm@eaton.com"></div>
+                                    <div class="form-group"><label>Manager ID</label><input type="text" id="proj-manager-id" placeholder="Manager employee ID"></div>
+                                    <div class="form-group"><label>Transition Manager</label><input type="text" id="proj-transition-mgr" placeholder="Transition manager name"></div>
+                                    <div class="form-group"><label>Transition Manager ID</label><input type="text" id="proj-transition-mgr-id" placeholder="Transition manager ID"></div>
+                                    <div class="form-group"><label>Project Location</label><input type="text" id="proj-location" placeholder="e.g. US, EMEA"></div>
+                                    <div class="form-group"><label>Status</label><select id="proj-status"><option>Active</option><option>In Progress</option><option>Completed</option><option>On Hold</option></select></div>
+                                    <div class="form-group"><label>Start Date</label><input type="date" id="proj-start"></div>
+                                    <div class="form-group"><label>Target End Date</label><input type="date" id="proj-end"></div>
+                                </div>
+                                <div class="form-actions">
+                                    <button type="button" class="cc-btn cc-btn-outline" onclick="resetProjectForm()">Clear</button>
+                                    <button type="submit" class="cc-btn cc-btn-primary"><i class="fas fa-save"></i> Save Project</button>
+                                </div>
+                            </form>
+                            <div id="proj-result"></div>
+                        </div>
+                    </div>
+                    <div class="cc-card" style="margin-top:16px;">
+                        <div class="cc-card-header"><h3><i class="fas fa-list"></i> Projects</h3></div>
+                        <div class="cc-card-body" style="padding:0;overflow-x:auto;">
+                            <table id="projTable" class="cc-table" style="width:100%;"><thead><tr><th>ID</th><th>Code</th><th>Name</th><th>Status</th><th>Start</th><th>End</th><th>Actions</th></tr></thead><tbody></tbody></table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Control Form -->
+                <div class="entity-panel" id="entity-controls">
+                    <div class="cc-card">
+                        <div class="cc-card-header"><h3><i class="fas fa-shield-halved" style="color:#ef4444;"></i> Add / Edit Control</h3>
+                            <span class="cc-badge cc-badge-info" style="font-size:.7rem;">Replaces: AOAddControl, AOEditControl flows</span></div>
+                        <div class="cc-card-body">
+                            <form id="controlForm">
+                                <input type="hidden" id="ctrl-edit-id" value="">
+                                <div class="form-grid">
+                                    <div class="form-group"><label>Control Number *</label><input type="text" id="ctrl-number" required placeholder="e.g. CTRL-001"></div>
+                                    <div class="form-group"><label>Control Name *</label><input type="text" id="ctrl-name" required placeholder="Control name"></div>
+                                    <div class="form-group"><label>Description</label><textarea id="ctrl-desc" rows="2" placeholder="Description"></textarea></div>
+                                    <div class="form-group"><label>Process</label><input type="text" id="ctrl-process" placeholder="e.g. Record to Report"></div>
+                                    <div class="form-group"><label>Type</label><input type="text" id="ctrl-type" placeholder="e.g. Preventive, Detective"></div>
+                                    <div class="form-group"><label>Category</label><input type="text" id="ctrl-category" placeholder="Category"></div>
+                                    <div class="form-group"><label>Frequency</label><select id="ctrl-freq"><option value="">Select</option><option>Daily</option><option>Weekly</option><option>Monthly</option><option>Quarterly</option><option>Annually</option></select></div>
+                                    <div class="form-group"><label>North Star Ownership</label><input type="text" id="ctrl-northstar" placeholder="e.g. Yes/No"></div>
+                                    <div class="form-group"><label>ARCS Related</label><input type="text" id="ctrl-arcs" placeholder="e.g. Yes/No"></div>
+                                    <div class="form-group"><label>Owner Email</label><input type="text" id="ctrl-owner" placeholder="owner@eaton.com"></div>
+                                    <div class="form-group"><label>SOX Control</label><select id="ctrl-sox"><option value="false">No</option><option value="true">Yes</option></select></div>
+                                </div>
+                                <div class="form-actions">
+                                    <button type="button" class="cc-btn cc-btn-outline" onclick="resetControlForm()">Clear</button>
+                                    <button type="submit" class="cc-btn cc-btn-primary"><i class="fas fa-save"></i> Save Control</button>
+                                </div>
+                            </form>
+                            <div id="ctrl-result"></div>
+                        </div>
+                    </div>
+                    <div class="cc-card" style="margin-top:16px;">
+                        <div class="cc-card-header"><h3><i class="fas fa-list"></i> Controls</h3></div>
+                        <div class="cc-card-body" style="padding:0;overflow-x:auto;">
+                            <table id="ctrlTable" class="cc-table" style="width:100%;"><thead><tr><th>ID</th><th>Number</th><th>Name</th><th>Type</th><th>Frequency</th><th>Actions</th></tr></thead><tbody></tbody></table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ============ TAB 2: Record Update Requests ============ -->
+            <div class="tab-panel" id="panel-rur">
+                <div class="cc-card">
+                    <div class="cc-card-header"><h3><i class="fas fa-file-pen" style="color:#8b5cf6;"></i> Create & Process Update Request</h3>
+                        <span class="cc-badge cc-badge-info" style="font-size:.7rem;">Replaces: All 30 CRRUR + Entity RUR flows</span></div>
+                    <div class="cc-card-body">
+                        <form id="rurForm">
+                            <div class="form-grid">
+                                <div class="form-group">
+                                    <label>Target Entity *</label>
+                                    <select id="rur-entity" required>
+                                        <option value="">Select target...</option>
+                                        <option value="central-repository">Central Repository (Activities)</option>
+                                        <option value="work-transition">Work Transitions</option>
+                                        <option value="employee">Employees</option>
+                                        <option value="site">Sites</option>
+                                        <option value="project">Projects</option>
+                                        <option value="control">Controls</option>
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label>Request Type *</label>
+                                    <select id="rur-type" required disabled>
+                                        <option value="">Select entity first...</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="form-group" style="margin-top:12px;">
+                                <label>Reason for Change *</label>
+                                <textarea id="rur-reason" rows="2" required placeholder="Describe the reason for this update request"></textarea>
+                            </div>
+                            <div class="form-group" style="margin-top:12px;">
+                                <label>Upload CSV (rows to apply changes to)</label>
+                                <div class="upload-zone" id="rur-upload-zone">
+                                    <i class="fas fa-cloud-arrow-up"></i>
+                                    <p><strong>Click or drag CSV file here</strong></p>
+                                    <p id="rur-template-hint" style="font-size:.72rem;color:#94a3b8;">CSV must include the required columns based on request type</p>
+                                    <input type="file" id="rur-file" accept=".csv" style="display:none;">
+                                </div>
+                                <div id="rur-file-name" style="font-size:.78rem;color:#6366f1;margin-top:4px;"></div>
+                                <div id="rur-validation-result" style="margin-top:8px;"></div>
+                            </div>
+                            <div class="form-actions">
+                                <button type="submit" class="cc-btn cc-btn-primary"><i class="fas fa-paper-plane"></i> Submit & Process Request</button>
+                            </div>
+                        </form>
+                        <div id="rur-result"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ============ TAB 3: Activity Operations ============ -->
+            <div class="tab-panel" id="panel-activity-ops">
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+                    <!-- MEC Toggle -->
+                    <div class="cc-card">
+                        <div class="cc-card-header"><h3><i class="fas fa-calendar-check" style="color:#f59e0b;"></i> MEC Scope Toggle</h3>
+                            <span class="cc-badge cc-badge-info" style="font-size:.7rem;">Replaces: CopyToMEC + DeleteFromMEC</span></div>
+                        <div class="cc-card-body">
+                            <p style="font-size:.78rem;color:#64748b;margin-bottom:12px;">Toggle an activity's Month-End Checklist scope. Enter the Activity ID to toggle.</p>
+                            <form id="mecToggleForm">
+                                <div class="form-group"><label>Activity ID</label><input type="number" id="mec-activity-id" required placeholder="e.g. 1234"></div>
+                                <div class="form-actions" style="justify-content:flex-start;">
+                                    <button type="submit" class="cc-btn cc-btn-primary"><i class="fas fa-toggle-on"></i> Toggle MEC</button>
+                                </div>
+                            </form>
+                            <div id="mec-toggle-result"></div>
+                        </div>
+                    </div>
+
+                    <!-- Bulk MEC Toggle -->
+                    <div class="cc-card">
+                        <div class="cc-card-header"><h3><i class="fas fa-list-check" style="color:#10b981;"></i> Bulk MEC Toggle</h3></div>
+                        <div class="cc-card-body">
+                            <p style="font-size:.78rem;color:#64748b;margin-bottom:12px;">Add or remove multiple activities from MEC scope at once.</p>
+                            <form id="bulkMecForm">
+                                <div class="form-group"><label>Activity IDs (comma-separated)</label><input type="text" id="bulk-mec-ids" required placeholder="e.g. 100,200,300"></div>
+                                <div class="form-group"><label>Action</label><select id="bulk-mec-action"><option value="true">Add to MEC Scope</option><option value="false">Remove from MEC Scope</option></select></div>
+                                <div class="form-actions" style="justify-content:flex-start;">
+                                    <button type="submit" class="cc-btn cc-btn-primary"><i class="fas fa-check-double"></i> Apply</button>
+                                </div>
+                            </form>
+                            <div id="bulk-mec-result"></div>
+                        </div>
+                    </div>
+
+                    <!-- Copy to Work Transition -->
+                    <div class="cc-card">
+                        <div class="cc-card-header"><h3><i class="fas fa-right-left" style="color:#6366f1;"></i> Copy to Work Transition</h3>
+                            <span class="cc-badge cc-badge-info" style="font-size:.7rem;">Replaces: CopyActivitiestoWT flow</span></div>
+                        <div class="cc-card-body">
+                            <p style="font-size:.78rem;color:#64748b;margin-bottom:12px;">Create a Work Transition record from an existing activity. Initializes the transition with "Cross Training" phase.</p>
+                            <form id="copyToWtForm">
+                                <div class="form-group"><label>Activity ID</label><input type="number" id="copy-wt-id" required placeholder="Activity ID to transition"></div>
+                                <div class="form-actions" style="justify-content:flex-start;">
+                                    <button type="submit" class="cc-btn cc-btn-primary"><i class="fas fa-copy"></i> Copy to WT</button>
+                                </div>
+                            </form>
+                            <div id="copy-wt-result"></div>
+                        </div>
+                    </div>
+
+                    <!-- Create New Activity -->
+                    <div class="cc-card">
+                        <div class="cc-card-header"><h3><i class="fas fa-plus-circle" style="color:#06b6d4;"></i> Create New Activity</h3>
+                            <span class="cc-badge cc-badge-info" style="font-size:.7rem;">Replaces: CopyToCentralRepo flow</span></div>
+                        <div class="cc-card-body">
+                            <form id="newActivityForm">
+                                <div class="form-grid">
+                                    <div class="form-group"><label>Site Code *</label><input type="text" id="new-act-site" required placeholder="e.g. 1234"></div>
+                                    <div class="form-group"><label>Activity Type *</label><input type="text" id="new-act-type" required placeholder="e.g. GL Close"></div>
+                                    <div class="form-group"><label>Sub Activity</label><input type="text" id="new-act-sub" placeholder="Sub activity"></div>
+                                    <div class="form-group"><label>Description</label><input type="text" id="new-act-desc" placeholder="Description"></div>
+                                    <div class="form-group"><label>Frequency</label><input type="text" id="new-act-freq" placeholder="e.g. Monthly"></div>
+                                    <div class="form-group"><label>Owner</label><input type="text" id="new-act-owner" placeholder="Owner name"></div>
+                                    <div class="form-group"><label>Owner Email</label><input type="text" id="new-act-owner-email" placeholder="owner@eaton.com"></div>
+                                    <div class="form-group"><label>Region</label><select id="new-act-region"><option>Asia Pac</option><option>North America</option><option>Europe</option><option>South America</option></select></div>
+                                </div>
+                                <div class="form-actions" style="justify-content:flex-start;">
+                                    <button type="submit" class="cc-btn cc-btn-primary"><i class="fas fa-plus"></i> Create Activity</button>
+                                </div>
+                            </form>
+                            <div id="new-act-result"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ============ TAB 4: Bulk Upload ============ -->
+            <div class="tab-panel" id="panel-bulk">
+                <div class="cc-card">
+                    <div class="cc-card-header"><h3><i class="fas fa-upload" style="color:#8b5cf6;"></i> Bulk Upload / Edit via CSV</h3>
+                        <span class="cc-badge cc-badge-info" style="font-size:.7rem;">Replaces: All 8 AOMassive* flows</span></div>
+                    <div class="cc-card-body">
+                        <form id="bulkForm">
+                            <div class="form-grid">
+                                <div class="form-group">
+                                    <label>Entity Type *</label>
+                                    <select id="bulk-entity" required>
+                                        <option value="">Select entity...</option>
+                                        <option value="employees">Employees</option>
+                                        <option value="sites">Sites</option>
+                                        <option value="projects">Projects</option>
+                                        <option value="controls">Controls</option>
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label>Operation *</label>
+                                    <select id="bulk-operation" required>
+                                        <option value="create">Create New Records</option>
+                                        <option value="update">Update Existing Records</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="form-group" style="margin-top:14px;">
+                                <label>CSV File *</label>
+                                <div class="upload-zone" id="bulk-upload-zone">
+                                    <i class="fas fa-file-csv"></i>
+                                    <p><strong>Click or drag CSV file here</strong></p>
+                                    <p style="font-size:.72rem;color:#94a3b8;">Headers must match entity field names</p>
+                                    <input type="file" id="bulk-file" accept=".csv" style="display:none;">
+                                </div>
+                                <div id="bulk-file-name" style="font-size:.78rem;color:#6366f1;margin-top:4px;"></div>
+                            </div>
+                            <div class="form-actions">
+                                <button type="submit" class="cc-btn cc-btn-primary"><i class="fas fa-upload"></i> Upload & Process</button>
+                            </div>
+                        </form>
+                        <div id="bulk-result"></div>
+                        <div class="cc-card" style="margin-top:16px;background:#f8fafc;border:1px dashed #cbd5e1;">
+                            <div class="cc-card-body" style="padding:14px;">
+                                <h4 style="font-size:.82rem;font-weight:600;color:#334155;margin-bottom:8px;"><i class="fas fa-info-circle" style="color:#6366f1;"></i> CSV Column Reference</h4>
+                                <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;font-size:.75rem;color:#64748b;">
+                                    <div><strong>Employees:</strong> employee_number, employee_name, employee_email, user_type, location, manager_email</div>
+                                    <div><strong>Sites:</strong> site_code, site_name, site, region, segment, sector, division, zone, country, location, controller_id, controller_name, site_controller_email, tm_email, pm_email</div>
+                                    <div><strong>Projects:</strong> project_code, project_name, project_description, project_type, project_manager_email, project_manager_id, transition_manager, transition_manager_id, project_location, status, start_date, target_end_date</div>
+                                    <div><strong>Controls:</strong> control_number, control_name, control_description, process, control_type, control_category, frequency, north_star_ownership, arcs_related, control_owner_email, is_sox_control</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ============ TAB 5: General Requests ============ -->
+            <div class="tab-panel" id="panel-general">
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+                    <div class="cc-card">
+                        <div class="cc-card-header"><h3><i class="fas fa-headset" style="color:#10b981;"></i> Submit Support Request</h3>
+                            <span class="cc-badge cc-badge-info" style="font-size:.7rem;">Replaces: AOGeneralSupportRequest flow</span></div>
+                        <div class="cc-card-body">
+                            <form id="generalForm">
+                                <div class="form-group"><label>Title *</label><input type="text" id="gen-title" required placeholder="Request title"></div>
+                                <div class="form-group" style="margin-top:10px;"><label>Category *</label>
+                                    <select id="gen-category" required>
+                                        <option value="">Select...</option>
+                                        <optgroup label="User Management"><option>AddNewUser</option><option>EditUser</option><option>OffboardUser</option></optgroup>
+                                        <optgroup label="Site Management"><option>AddNewSite</option><option>EditSite</option><option>OffboardSite</option></optgroup>
+                                        <optgroup label="Project Management"><option>AddNewProject</option><option>EditProject</option><option>OffboardProject</option></optgroup>
+                                        <optgroup label="Control Management"><option>AddNewControl</option><option>EditControl</option><option>OffboardControl</option></optgroup>
+                                        <optgroup label="Bulk Operations"><option>MassiveUpload</option><option>MassiveEdit</option></optgroup>
+                                        <optgroup label="Other"><option>General</option><option>Other</option></optgroup>
+                                    </select>
+                                </div>
+                                <div class="form-group" style="margin-top:10px;"><label>Priority</label>
+                                    <select id="gen-priority"><option>Normal</option><option>High</option><option>Low</option><option>Urgent</option></select>
+                                </div>
+                                <div class="form-group" style="margin-top:10px;"><label>Description</label>
+                                    <textarea id="gen-desc" rows="3" placeholder="Describe your request..."></textarea>
+                                </div>
+                                <div class="form-actions">
+                                    <button type="submit" class="cc-btn cc-btn-primary"><i class="fas fa-paper-plane"></i> Submit Request</button>
+                                </div>
+                            </form>
+                            <div id="gen-result"></div>
+                        </div>
+                    </div>
+                    <div class="cc-card">
+                        <div class="cc-card-header"><h3><i class="fas fa-list"></i> Recent Requests</h3>
+                            <button class="cc-btn cc-btn-sm cc-btn-outline" onclick="loadGeneralRequests()"><i class="fas fa-sync"></i></button></div>
+                        <div class="cc-card-body" style="padding:0;overflow-x:auto;">
+                            <table id="genTable" class="cc-table" style="width:100%;"><thead><tr><th>Req #</th><th>Title</th><th>Category</th><th>Priority</th><th>Status</th><th>Date</th></tr></thead><tbody></tbody></table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ============ TAB 6: Audit Log ============ -->
+            <div class="tab-panel" id="panel-audit">
+                <div class="cc-card">
+                    <div class="cc-card-header"><h3><i class="fas fa-clipboard-list" style="color:#64748b;"></i> Audit Trail</h3>
+                        <div style="display:flex;gap:8px;">
+                            <select class="cc-input" id="audit-table" style="width:160px;"><option value="">All Tables</option><option>employees</option><option>sites</option><option>projects</option><option>controls</option><option>activities_central_repository</option><option>work_transitions</option><option>general_requests</option></select>
+                            <select class="cc-input" id="audit-action" style="width:120px;"><option value="">All Actions</option><option>CREATE</option><option>UPDATE</option><option>DELETE</option></select>
+                            <button class="cc-btn cc-btn-sm cc-btn-primary" onclick="loadAuditLog()"><i class="fas fa-search"></i></button>
+                        </div>
+                    </div>
+                    <div class="cc-card-body" style="padding:0;overflow-x:auto;">
+                        <table id="auditTable" class="cc-table" style="width:100%;"><thead><tr><th>ID</th><th>Table</th><th>Record</th><th>Action</th><th>Changed Fields</th><th>User</th><th>Timestamp</th></tr></thead><tbody></tbody></table>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="https://code.jquery.com/jquery-3.7.0.min.js"></script>
+    <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
+    <script src="static/js/api.js"></script>
+    <script src="static/js/utils.js"></script>
+    <script>
+    // ============================================================
+    // TAB NAVIGATION
+    // ============================================================
+    document.querySelectorAll('.admin-tab').forEach(tab => {
+        tab.addEventListener('click', () => {
+            document.querySelectorAll('.admin-tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+            tab.classList.add('active');
+            document.getElementById('panel-' + tab.dataset.tab).classList.add('active');
+        });
+    });
+    document.querySelectorAll('.entity-tab').forEach(tab => {
+        tab.addEventListener('click', () => {
+            document.querySelectorAll('.entity-tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.entity-panel').forEach(p => p.classList.remove('active'));
+            tab.classList.add('active');
+            const entity = tab.dataset.entity;
+            document.getElementById('entity-' + entity).classList.add('active');
+            // Auto-load data when switching to a tab
+            if (entity === 'employees') loadEmployees();
+            else if (entity === 'sites') loadSites();
+            else if (entity === 'projects') loadProjects();
+            else if (entity === 'controls') loadControls();
+        });
+    });
+
+    // ============================================================
+    // RECORD UPDATE REQUEST CONFIGURATION
+    // ============================================================
+    const RUR_CONFIG = {
+        'central-repository': {
+            label: 'Central Repository (Activities)',
+            categories: {
+                'Location': [
+                    { value: 'Activity Location', label: 'Activity Location', columns: ['ID', 'Activity Location'], choiceFields: {} },
+                    { value: 'Region', label: 'Region', columns: ['ID', 'Region'], choiceFields: { 'Region': ['Asia Pac', 'North America', 'Europe', 'South America'] } },
+                    { value: 'Segment', label: 'Segment', columns: ['ID', 'Segment'], choiceFields: {} },
+                    { value: 'Site ID', label: 'Site ID', columns: ['ID', 'Site ID'], choiceFields: {} }
+                ],
+                'Ownership': [
+                    { value: 'CRM', label: 'CRM Assignment', columns: ['ID', 'CRM ID', 'CRM Name'], choiceFields: {} },
+                    { value: 'Current Owner', label: 'Current Owner', columns: ['ID', 'Employee ID', 'Activity Current Owner'], choiceFields: {} },
+                    { value: 'Responsible', label: 'Responsible', columns: ['ID', 'Responsible ID', 'Responsible Name'], choiceFields: {} },
+                    { value: 'Current Team', label: 'Current Team', columns: ['ID', 'Activity Current Team Owner'], choiceFields: {} }
+                ],
+                'Process & Subprocess': [
+                    { value: 'Process and Subprocess', label: 'Process & Subprocess', columns: ['ID', 'Process (Level 2)', 'Sub Process (Level 3)'], choiceFields: {} },
+                    { value: 'Process', label: 'Process (Level 2)', columns: ['ID', 'Process (Level 2)'], choiceFields: {} },
+                    { value: 'Subprocess', label: 'Subprocess (Level 3)', columns: ['ID', 'Sub Process (Level 3)'], choiceFields: {} }
+                ],
+                'Time': [
+                    { value: 'WorkDay KPI', label: 'Work Day KPI', columns: ['ID', 'Work Day KPI'], choiceFields: {} }
+                ],
+                'Month End Checklist': [
+                    { value: 'In Month End Check List', label: 'In Month End Check List', columns: ['ID', 'In Month End Check List Scope'], choiceFields: { 'In Month End Check List Scope': ['Yes', 'No'] } },
+                    { value: 'Sequential Number', label: 'Sequential Number (S.No.)', columns: ['ID', 'S.No.'], choiceFields: {} }
+                ],
+                'Financial Statement Category': [
+                    { value: 'Update Fin Category', label: 'Fin Statement Category', columns: ['ID', 'Fin Statement Category'], choiceFields: {} }
+                ],
+                'Controls': [
+                    { value: 'Control', label: 'Control ID', columns: ['ID', 'Control ID'], choiceFields: {} }
+                ],
+                'North Star Ownership': [
+                    { value: 'North Star', label: 'North Star', columns: ['ID', 'North Star'], choiceFields: { 'North Star': ['Yes', 'No'] } }
+                ],
+                'SOP': [
+                    { value: 'SOP Exist', label: 'SOP Exist', columns: ['ID', 'SOP'], choiceFields: { 'SOP': ['Yes', 'No', 'Not Required'] } },
+                    { value: 'SOP Link', label: 'SOP Link', columns: ['ID', 'SOP Link'], choiceFields: {} }
+                ],
+                'Status': [
+                    { value: 'In Work Transition', label: 'In Work Transition', columns: ['ID', 'In Transition Scope'], choiceFields: { 'In Transition Scope': ['Yes', 'No'] } }
+                ],
+                'New Records': [
+                    { value: 'New Activities', label: 'New Activities Upload', columns: ['Site ID', 'Activity Type', 'Sub Activity', 'Description', 'Frequency', 'Owner', 'Owner Email', 'Region'], choiceFields: {} }
+                ]
+            }
+        },
+        'work-transition': {
+            label: 'Work Transitions',
+            categories: {
+                'Location': [
+                    { value: 'Update Activity Location', label: 'Activity Location', columns: ['ID', 'Activity Location'], choiceFields: {} }
+                ],
+                'Process & Subprocess': [
+                    { value: 'Process Assignment', label: 'Process Assignment', columns: ['ID', 'Process (Level 2)', 'Sub Process (Level 3)'], choiceFields: {} },
+                    { value: 'Process', label: 'Process (Level 2)', columns: ['ID', 'Process (Level 2)'], choiceFields: {} },
+                    { value: 'Subprocess', label: 'Subprocess (Level 3)', columns: ['ID', 'Sub Process (Level 3)'], choiceFields: {} }
+                ],
+                'Project': [
+                    { value: 'Project', label: 'Project Assignment', columns: ['ID', 'Project ID'], choiceFields: {} }
+                ],
+                'SOP': [
+                    { value: 'SOP Status', label: 'SOP Status', columns: ['ID', 'SOP Status'], choiceFields: { 'SOP Status': ['Approved', 'Rejected', 'Under Review', 'Pending', 'N/A'] } },
+                    { value: 'SOP Link', label: 'SOP Link', columns: ['ID', 'SOP Link'], choiceFields: {} }
+                ],
+                'Ownership': [
+                    { value: 'Future Owner', label: 'Future Owner', columns: ['ID', 'Future Owner ID', 'Future Owner Name'], choiceFields: {} },
+                    { value: 'Activity Future Team', label: 'Future Team', columns: ['ID', 'Future Team'], choiceFields: {} },
+                    { value: 'SOP Approver', label: 'SOP Approver', columns: ['ID', 'SOP Approver ID', 'SOP Approver Name'], choiceFields: {} },
+                    { value: 'Current Owner', label: 'Current Owner', columns: ['ID', 'Current Owner ID', 'Current Owner Name'], choiceFields: {} },
+                    { value: 'Current Team', label: 'Current Team', columns: ['ID', 'Current Team'], choiceFields: {} }
+                ],
+                'Transition Phases': [
+                    { value: 'Cross Training Phase', label: 'Cross Training Phase', columns: ['ID', 'Cross Training Status'], choiceFields: { 'Cross Training Status': ['Not Started', 'In Progress', 'Completed', 'Blocked'] } },
+                    { value: 'Guided Phase', label: 'Guided Phase', columns: ['ID', 'Guided Status'], choiceFields: { 'Guided Status': ['Not Started', 'In Progress', 'Completed', 'Blocked'] } },
+                    { value: 'Unguided Phase', label: 'Unguided Phase', columns: ['ID', 'Unguided Status'], choiceFields: { 'Unguided Status': ['Not Started', 'In Progress', 'Completed', 'Blocked'] } }
+                ],
+                'Time': [
+                    { value: 'Sprint', label: 'Sprint', columns: ['ID', 'Sprint'], choiceFields: {} }
+                ]
+            }
+        },
+        'employee': {
+            label: 'Employees',
+            categories: {
+                'User Information': [
+                    { value: 'Employee Number', label: 'Employee Number', columns: ['ID', 'Employee Number'], choiceFields: {} },
+                    { value: 'Employee Name', label: 'Employee Name', columns: ['ID', 'Employee Name'], choiceFields: {} },
+                    { value: 'Employee Email', label: 'Employee Email', columns: ['ID', 'Employee Email'], choiceFields: {} }
+                ],
+                'User Profile': [
+                    { value: 'Type of User', label: 'Type of User', columns: ['ID', 'User Type'], choiceFields: { 'User Type': ['Admin', 'User', 'Manager', 'Viewer'] } },
+                    { value: 'Employee Location', label: 'Employee Location', columns: ['ID', 'Location'], choiceFields: {} },
+                    { value: 'Employee Status', label: 'Employee Status', columns: ['ID', 'Is Active'], choiceFields: { 'Is Active': ['true', 'false'] } }
+                ],
+                'New User': [
+                    { value: 'Add Employee', label: 'Add New Employee', columns: ['Employee Number', 'Employee Name', 'Employee Email', 'User Type', 'Location', 'Manager Email'], choiceFields: {} }
+                ]
+            }
+        },
+        'site': {
+            label: 'Sites',
+            categories: {
+                'Site Information': [
+                    { value: 'Entity ID', label: 'Entity ID', columns: ['ID', 'Site Code'], choiceFields: {} },
+                    { value: 'Site Number', label: 'Site Number', columns: ['ID', 'Site'], choiceFields: {} },
+                    { value: 'Site Name', label: 'Site Name', columns: ['ID', 'Site Name'], choiceFields: {} }
+                ],
+                'Site Location': [
+                    { value: 'Sector', label: 'Sector', columns: ['ID', 'Sector'], choiceFields: {} },
+                    { value: 'Segment', label: 'Segment', columns: ['ID', 'Segment'], choiceFields: {} },
+                    { value: 'Division', label: 'Division', columns: ['ID', 'Division'], choiceFields: {} },
+                    { value: 'Region', label: 'Region', columns: ['ID', 'Region'], choiceFields: { 'Region': ['Asia Pac', 'North America', 'Europe', 'South America'] } },
+                    { value: 'Zone', label: 'Zone', columns: ['ID', 'Zone'], choiceFields: {} },
+                    { value: 'Country', label: 'Country', columns: ['ID', 'Country'], choiceFields: {} }
+                ],
+                'Ownership': [
+                    { value: 'Controller', label: 'Controller', columns: ['ID', 'Controller ID', 'Controller Name'], choiceFields: {} }
+                ],
+                'New Site': [
+                    { value: 'New Site', label: 'New Site', columns: ['Site Code', 'Site Name', 'Site', 'Region', 'Segment', 'Sector', 'Division', 'Zone', 'Country'], choiceFields: {} }
+                ]
+            }
+        },
+        'project': {
+            label: 'Projects',
+            categories: {
+                'Project Information': [
+                    { value: 'Project Name', label: 'Project Name', columns: ['ID', 'Project Name'], choiceFields: {} },
+                    { value: 'Project Location', label: 'Project Location', columns: ['ID', 'Project Location'], choiceFields: {} }
+                ],
+                'Ownership': [
+                    { value: 'Assign TM', label: 'Assign Transition Manager', columns: ['ID', 'Transition Manager', 'Transition Manager ID'], choiceFields: {} },
+                    { value: 'Assign PM', label: 'Assign Project Manager', columns: ['ID', 'Project Manager Email', 'Project Manager ID'], choiceFields: {} }
+                ],
+                'New Project': [
+                    { value: 'Add Project', label: 'Add New Project', columns: ['Project Code', 'Project Name', 'Project Description', 'Project Type', 'Project Manager Email', 'Transition Manager', 'Project Location'], choiceFields: {} }
+                ]
+            }
+        },
+        'control': {
+            label: 'Controls',
+            categories: {
+                'Control Information': [
+                    { value: 'Name', label: 'Control Name', columns: ['ID', 'Control Name'], choiceFields: {} },
+                    { value: 'Process', label: 'Control Process', columns: ['ID', 'Process'], choiceFields: {} },
+                    { value: 'Description', label: 'Control Description', columns: ['ID', 'Control Description'], choiceFields: {} }
+                ],
+                'Control Profile': [
+                    { value: 'Frequency', label: 'Frequency', columns: ['ID', 'Frequency'], choiceFields: { 'Frequency': ['Daily', 'Weekly', 'Monthly', 'Quarterly', 'Annually'] } },
+                    { value: 'North Star', label: 'North Star', columns: ['ID', 'North Star Ownership'], choiceFields: { 'North Star Ownership': ['Yes', 'No'] } },
+                    { value: 'ARCs Related', label: 'ARCs Related', columns: ['ID', 'ARCs Related'], choiceFields: { 'ARCs Related': ['Yes', 'No'] } }
+                ],
+                'New Control': [
+                    { value: 'Add Control', label: 'Add New Control', columns: ['Control Number', 'Control Name', 'Control Description', 'Process', 'Control Type', 'Frequency'], choiceFields: {} }
+                ]
+            }
+        }
+    };
+
+    // Current selected RUR config
+    let currentRURConfig = null;
+    // Current CSV validation result
+    let csvValidationResult = null;
+
+    // Handle Entity dropdown change
+    document.getElementById('rur-entity').addEventListener('change', function() {
+        const entity = this.value;
+        const typeSelect = document.getElementById('rur-type');
+        const templateHint = document.getElementById('rur-template-hint');
+        
+        // Clear and reset type dropdown
+        typeSelect.innerHTML = '';
+        currentRURConfig = null;
+        csvValidationResult = null;
+        document.getElementById('rur-validation-result').innerHTML = '';
+        
+        if (!entity) {
+            typeSelect.innerHTML = '<option value="">Select entity first...</option>';
+            typeSelect.disabled = true;
+            templateHint.textContent = 'CSV must include the required columns based on request type';
+            return;
+        }
+        
+        const config = RUR_CONFIG[entity];
+        if (!config) {
+            typeSelect.innerHTML = '<option value="">No request types available</option>';
+            typeSelect.disabled = true;
+            return;
+        }
+        
+        typeSelect.disabled = false;
+        typeSelect.innerHTML = '<option value="">Select request type...</option>';
+        
+        // Build optgroups by category
+        for (const [category, types] of Object.entries(config.categories)) {
+            const optgroup = document.createElement('optgroup');
+            optgroup.label = category;
+            types.forEach(t => {
+                const option = document.createElement('option');
+                option.value = t.value;
+                option.textContent = t.label;
+                option.dataset.columns = JSON.stringify(t.columns);
+                option.dataset.choiceFields = JSON.stringify(t.choiceFields);
+                optgroup.appendChild(option);
+            });
+            typeSelect.appendChild(optgroup);
+        }
+    });
+
+    // Handle Request Type change to show required columns
+    document.getElementById('rur-type').addEventListener('change', function() {
+        const templateHint = document.getElementById('rur-template-hint');
+        const selected = this.options[this.selectedIndex];
+        
+        if (!this.value || !selected.dataset.columns) {
+            templateHint.textContent = 'CSV must include the required columns based on request type';
+            currentRURConfig = null;
+            return;
+        }
+        
+        const columns = JSON.parse(selected.dataset.columns);
+        const choiceFields = JSON.parse(selected.dataset.choiceFields || '{}');
+        currentRURConfig = { columns, choiceFields, requestType: this.value };
+        
+        let hint = `<strong>Required columns:</strong> ${columns.join(', ')}`;
+        hint += '<br><small style="color:#059669;">✓ Column names are case-insensitive (ID, id, Id all work)</small>';
+        if (Object.keys(choiceFields).length > 0) {
+            hint += '<br><small style="color:#f59e0b;"><strong>Choice fields:</strong> ';
+            for (const [field, choices] of Object.entries(choiceFields)) {
+                hint += `${field} → ${choices.join(' | ')}; `;
+            }
+            hint += '</small>';
+        }
+        templateHint.innerHTML = hint;
+        
+        // Re-validate existing file if one is selected
+        csvValidationResult = null;
+        const existingFile = document.getElementById('rur-file').files[0];
+        if (existingFile) {
+            document.getElementById('rur-file').dispatchEvent(new Event('change'));
+        }
+    });
+
+    // Column name normalization for flexible matching
+    function normalizeColumnName(col) {
+        return col.toLowerCase().replace(/[\s_\-\.]/g, '');
+    }
+
+    // Mapping of normalized column names to their canonical forms
+    const COLUMN_ALIASES = {
+        // ID columns
+        'id': ['id', 'ID', 'Id'],
+        'linenumber': ['line_number', 'Line Number', 'LineNumber', 'Title'],
+        // Location
+        'region': ['region', 'Region', 'REGION'],
+        'segment': ['segment', 'Segment', 'SEGMENT'],
+        'siteid': ['site_id', 'Site ID', 'SiteID', 'site_code', 'Site Code', 'EntityID', 'Entity ID'],
+        'sitename': ['site_name', 'Site Name', 'SiteName', 'Site'],
+        'activitylocation': ['activity_location', 'Activity Location', 'ActivityLocation', 'Location'],
+        // Process
+        'processlevel2': ['activity_type', 'Process', 'Process (Level 2)', 'Process Level 2'],
+        'subprocess': ['sub_activity', 'Sub Process', 'Sub Process (Level 3)', 'SubProcess', 'Subprocess'],
+        // Personnel
+        'currentowner': ['first_owner', 'Current Owner', 'CurrentOwner', 'Activity Current Owner', 'Owner'],
+        'owneremail': ['first_owner_email', 'Owner Email', 'Current Owner Email'],
+        'employeeid': ['employee_id', 'Employee ID', 'EmployeeID', 'Emp ID'],
+        // SOP
+        'sop': ['sop_exist', 'SOP', 'SOP Exist', 'Has SOP'],
+        'soplink': ['sop_link', 'SOP Link', 'SOPLink'],
+        // Status
+        'northstar': ['north_star', 'North Star', 'NorthStar', 'NS'],
+        'ismonthend': ['is_month_end', 'In Month End Check List Scope', 'MEC', 'Month End'],
+        // Employee
+        'employeenumber': ['employee_number', 'Employee Number', 'EmployeeNumber', 'Emp No'],
+        'employeename': ['employee_name', 'Employee Name', 'EmployeeName', 'Name'],
+        'employeeemail': ['employee_email', 'Employee Email', 'EmployeeEmail', 'Email'],
+        'usertype': ['user_type', 'User Type', 'UserType', 'Type of User'],
+        // Phase status
+        'crosstrainingstatus': ['cross_training_status', 'Cross Training Status', 'CrossTrainingStatus', 'Cross Training'],
+        'guidedstatus': ['guided_status', 'Guided Status', 'GuidedStatus', 'Guided'],
+        'unguidedstatus': ['unguided_status', 'Unguided Status', 'UnguidedStatus', 'Unguided'],
+        'sopstatus': ['sop_status', 'SOP Status', 'SOPStatus'],
+        // Frequency
+        'frequency': ['frequency', 'Frequency', 'FREQUENCY'],
+    };
+
+    // Check if a CSV header matches a required column (flexible matching)
+    function headerMatchesColumn(csvHeader, requiredCol) {
+        const normalizedHeader = normalizeColumnName(csvHeader);
+        const normalizedRequired = normalizeColumnName(requiredCol);
+        
+        // Direct match after normalization
+        if (normalizedHeader === normalizedRequired) return true;
+        
+        // Check if both map to the same alias group
+        for (const [key, aliases] of Object.entries(COLUMN_ALIASES)) {
+            const headerMatches = aliases.some(a => normalizeColumnName(a) === normalizedHeader);
+            const requiredMatches = aliases.some(a => normalizeColumnName(a) === normalizedRequired);
+            if (headerMatches && requiredMatches) return true;
+        }
+        
+        return false;
+    }
+
+    // CSV Validation function
+    function validateRURCSV(csvText) {
+        if (!currentRURConfig) {
+            return { valid: false, message: 'Please select a request type first' };
+        }
+        
+        const lines = csvText.trim().split('\n');
+        if (lines.length < 2) {
+            return { valid: false, message: 'CSV must have at least a header row and one data row' };
+        }
+        
+        // Parse header (handle quoted values)
+        const parseRow = (row) => {
+            const result = [];
+            let current = '';
+            let inQuotes = false;
+            for (let i = 0; i < row.length; i++) {
+                const char = row[i];
+                if (char === '"') {
+                    inQuotes = !inQuotes;
+                } else if (char === ',' && !inQuotes) {
+                    result.push(current.trim().replace(/^"|"$/g, ''));
+                    current = '';
+                } else {
+                    current += char;
+                }
+            }
+            result.push(current.trim().replace(/^"|"$/g, ''));
+            return result;
+        };
+        
+        const headers = parseRow(lines[0]);
+        const requiredColumns = currentRURConfig.columns;
+        const choiceFields = currentRURConfig.choiceFields;
+        
+        // Check required columns exist (using flexible matching)
+        const missingColumns = requiredColumns.filter(col => 
+            !headers.some(h => headerMatchesColumn(h, col))
+        );
+        
+        if (missingColumns.length > 0) {
+            return { 
+                valid: false, 
+                message: `Missing required columns: ${missingColumns.join(', ')}`,
+                hint: 'Column names are flexible - try: ID, Line Number, or Title for the identifier',
+                headers: headers
+            };
+        }
+        
+        // Get column indices for validation
+        const columnIndices = {};
+        headers.forEach((h, idx) => {
+            columnIndices[h.toLowerCase()] = idx;
+        });
+        
+        // Validate data rows
+        const errors = [];
+        const validRows = [];
+        
+        for (let i = 1; i < lines.length; i++) {
+            if (!lines[i].trim()) continue;
+            
+            const row = parseRow(lines[i]);
+            const rowErrors = [];
+            
+            // Check required columns have values (except for "New" type records which may not need ID)
+            const isNewRecord = currentRURConfig.requestType.includes('Add') || 
+                               currentRURConfig.requestType.includes('New') ||
+                               currentRURConfig.requestType === 'New Activities';
+            
+            requiredColumns.forEach(col => {
+                const colIdx = columnIndices[col.toLowerCase()];
+                if (colIdx !== undefined) {
+                    const value = row[colIdx];
+                    // ID is required for updates, not for new records
+                    if (col.toLowerCase() === 'id' && !isNewRecord && (!value || value.trim() === '')) {
+                        rowErrors.push(`Row ${i}: ID is required for updates`);
+                    }
+                }
+            });
+            
+            // Validate choice fields
+            for (const [field, allowedValues] of Object.entries(choiceFields)) {
+                const colIdx = columnIndices[field.toLowerCase()];
+                if (colIdx !== undefined && row[colIdx]) {
+                    const value = row[colIdx].trim();
+                    if (value && !allowedValues.some(av => av.toLowerCase() === value.toLowerCase())) {
+                        rowErrors.push(`Row ${i}: "${field}" must be one of: ${allowedValues.join(', ')} (got: "${value}")`);
+                    }
+                }
+            }
+            
+            if (rowErrors.length > 0) {
+                errors.push(...rowErrors);
+            } else {
+                validRows.push(row);
+            }
+        }
+        
+        if (errors.length > 0) {
+            return {
+                valid: false,
+                message: `Validation errors found:`,
+                errors: errors.slice(0, 10), // Show max 10 errors
+                totalErrors: errors.length,
+                validRowCount: validRows.length
+            };
+        }
+        
+        return {
+            valid: true,
+            message: `CSV validated successfully`,
+            rowCount: validRows.length,
+            headers: headers
+        };
+    }
+
+    // Validate CSV when file is selected
+    document.getElementById('rur-file').addEventListener('change', function() {
+        const file = this.files[0];
+        const resultDiv = document.getElementById('rur-validation-result');
+        
+        // Reset validation result
+        csvValidationResult = null;
+        
+        if (!file) {
+            resultDiv.innerHTML = '';
+            return;
+        }
+        
+        if (!currentRURConfig) {
+            resultDiv.innerHTML = '<div class="result-box error"><i class="fas fa-exclamation-circle"></i> Please select a request type before uploading CSV</div>';
+            return;
+        }
+        
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            const result = validateRURCSV(e.target.result);
+            // Store validation result for form submission check
+            csvValidationResult = result;
+            
+            if (result.valid) {
+                resultDiv.innerHTML = `<div class="result-box success">
+                    <i class="fas fa-check-circle"></i> ${result.message}<br>
+                    <small>Rows to process: ${result.rowCount} | Columns: ${result.headers.join(', ')}</small>
+                </div>`;
+            } else {
+                let errorHtml = `<div class="result-box error">
+                    <i class="fas fa-times-circle"></i> <strong>Validation Failed - Cannot Submit</strong><br>
+                    ${result.message}`;
+                if (result.hint) {
+                    errorHtml += `<br><small style="color:#3b82f6;"><i class="fas fa-lightbulb"></i> ${result.hint}</small>`;
+                }
+                if (result.headers) {
+                    errorHtml += `<br><small>Your CSV headers: ${result.headers.join(', ')}</small>`;
+                }
+                if (result.errors) {
+                    errorHtml += '<ul style="margin:8px 0 0;padding-left:20px;font-size:0.75rem;text-align:left;">';
+                    result.errors.forEach(err => {
+                        errorHtml += `<li>${err}</li>`;
+                    });
+                    if (result.totalErrors > 10) {
+                        errorHtml += `<li>...and ${result.totalErrors - 10} more errors</li>`;
+                    }
+                    errorHtml += '</ul>';
+                    if (result.validRowCount > 0) {
+                        errorHtml += `<small style="color:#059669;">Valid rows: ${result.validRowCount}</small>`;
+                    }
+                }
+                errorHtml += '<br><small style="color:#6366f1;"><i class="fas fa-info-circle"></i> <strong>Next steps:</strong> Fix the errors in your CSV file and re-upload</small>';
+                errorHtml += '</div>';
+                resultDiv.innerHTML = errorHtml;
+            }
+        };
+        reader.readAsText(file);
+    });
+
+    // ============================================================
+    // KPI LOADING
+    // ============================================================
+    async function loadAdminSummary() {
+        try {
+            const resp = await api.request('/admin/summary');
+            if (resp.success) {
+                const d = resp.data;
+                document.getElementById('kpi-employees').textContent = (d.employees || 0).toLocaleString();
+                document.getElementById('kpi-sites').textContent = (d.sites || 0).toLocaleString();
+                document.getElementById('kpi-projects').textContent = (d.projects || 0).toLocaleString();
+                document.getElementById('kpi-controls').textContent = (d.controls || 0).toLocaleString();
+                document.getElementById('kpi-pending').textContent = (d.pending_requests || 0).toLocaleString();
+            }
+        } catch (e) { console.error('Summary error:', e); }
+    }
+
+    // ============================================================
+    // HELPER: Show result box
+    // ============================================================
+    function showResult(containerId, success, message, details) {
+        const cls = success ? 'success' : 'error';
+        let html = `<div class="result-box ${cls}"><strong>${success ? 'Success' : 'Error'}:</strong> ${message}`;
+        if (details) html += `<br><small>${details}</small>`;
+        html += '</div>';
+        document.getElementById(containerId).innerHTML = html;
+    }
+
+    // ============================================================
+    // HELPER: Submit FormData to admin API
+    // ============================================================
+    async function submitAdminForm(endpoint, formData, resultId) {
+        try {
+            const resp = await fetch(`/api/v1/admin${endpoint}`, {
+                method: formData instanceof FormData ? 'POST' : (formData._method || 'POST'),
+                headers: formData instanceof FormData ? {} : {'Content-Type': 'application/x-www-form-urlencoded'},
+                body: formData instanceof FormData ? formData : new URLSearchParams(formData)
+            });
+            const data = await resp.json();
+            if (resp.ok && data.success) {
+                showResult(resultId, true, data.message || 'Operation completed');
+                loadAdminSummary();
+                return data;
+            } else {
+                showResult(resultId, false, data.detail || data.message || 'Operation failed');
+                return null;
+            }
+        } catch (e) {
+            showResult(resultId, false, e.message);
+            return null;
+        }
+    }
+
+    async function submitFormUrlEncoded(method, endpoint, params, resultId) {
+        try {
+            const resp = await fetch(`/api/v1/admin${endpoint}`, {
+                method: method,
+                headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+                body: new URLSearchParams(params)
+            });
+            const data = await resp.json();
+            if (resp.ok && data.success) {
+                showResult(resultId, true, data.message || 'Operation completed');
+                loadAdminSummary();
+                return data;
+            } else {
+                showResult(resultId, false, data.detail || data.message || JSON.stringify(data));
+                return null;
+            }
+        } catch (e) {
+            showResult(resultId, false, e.message);
+            return null;
+        }
+    }
+
+    // ============================================================
+    // 1. EMPLOYEE CRUD
+    // ============================================================
+    function resetEmployeeForm() {
+        document.getElementById('employeeForm').reset();
+        document.getElementById('emp-edit-id').value = '';
+        document.getElementById('emp-result').innerHTML = '';
+    }
+
+    document.getElementById('employeeForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const editId = document.getElementById('emp-edit-id').value;
+        const params = {
+            employee_number: document.getElementById('emp-number').value,
+            employee_name: document.getElementById('emp-name').value,
+            employee_email: document.getElementById('emp-email').value,
+            user_type: document.getElementById('emp-type').value,
+            location: document.getElementById('emp-location').value,
+            manager_email: document.getElementById('emp-manager').value,
+        };
+        const method = editId ? 'PUT' : 'POST';
+        const endpoint = editId ? `/employees/${editId}` : '/employees';
+        const result = await submitFormUrlEncoded(method, endpoint, params, 'emp-result');
+        if (result) { loadEmployees(); if (!editId) resetEmployeeForm(); }
+    });
+
+    function editEmployee(emp) {
+        document.getElementById('emp-edit-id').value = emp.id;
+        document.getElementById('emp-number').value = emp.employee_number || '';
+        document.getElementById('emp-name').value = emp.employee_name || '';
+        document.getElementById('emp-email').value = emp.employee_email || '';
+        document.getElementById('emp-type').value = emp.user_type || 'User';
+        document.getElementById('emp-location').value = emp.location || '';
+        document.getElementById('emp-manager').value = '';
+        document.getElementById('emp-result').innerHTML = '<div class="result-box info">Editing employee: ' + emp.employee_name + '</div>';
+        document.querySelector('[data-tab="entities"]').click();
+        document.querySelector('[data-entity="employees"]').click();
+    }
+
+    async function deactivateEmployee(id, name) {
+        if (!confirm('Deactivate employee: ' + name + '?')) return;
+        await submitFormUrlEncoded('DELETE', `/employees/${id}`, {}, 'emp-result');
+        loadEmployees();
+    }
+
+    let empDT = null;
+    async function loadEmployees() {
+        try {
+            const search = document.getElementById('emp-search')?.value || '';
+            const resp = await api.request('/employees?page=1&page_size=200' + (search ? '&search=' + encodeURIComponent(search) : ''));
+            if (!resp.success) return;
+            if (empDT) { empDT.destroy(); empDT = null; }
+            const tbody = document.querySelector('#empTable tbody');
+            tbody.innerHTML = '';
+            (resp.data.items || []).forEach(e => {
+                const tr = document.createElement('tr');
+                const activeBadge = e.is_active ? '<span class="cc-badge cc-badge-success">Active</span>' : '<span class="cc-badge cc-badge-secondary">Inactive</span>';
+                tr.innerHTML = `<td>${e.id}</td><td>${e.employee_number||''}</td><td>${e.employee_name||''}</td><td>${e.employee_email||''}</td><td>${e.user_type||''}</td><td>${e.location||''}</td><td>${activeBadge}</td>
+                    <td><button class="cc-btn cc-btn-sm cc-btn-outline" onclick='editEmployee(${JSON.stringify(e).replace(/'/g,"&#39;")})'><i class="fas fa-edit"></i></button>
+                    <button class="cc-btn cc-btn-sm cc-btn-outline" style="color:#ef4444;" onclick="deactivateEmployee(${e.id},'${(e.employee_name||'').replace(/'/g,"\\'")}')"><i class="fas fa-user-slash"></i></button></td>`;
+                tbody.appendChild(tr);
+            });
+            empDT = $('#empTable').DataTable({pageLength:15,order:[[0,'desc']],language:{search:'',searchPlaceholder:'Filter...'}});
+        } catch (e) { console.error('Load employees error:', e); }
+    }
+
+    // ============================================================
+    // 2. SITE CRUD
+    // ============================================================
+    function resetSiteForm() { document.getElementById('siteForm').reset(); document.getElementById('site-edit-id').value = ''; document.getElementById('site-result').innerHTML = ''; }
+
+    document.getElementById('siteForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const editId = document.getElementById('site-edit-id').value;
+        const params = {
+            site_code: document.getElementById('site-code').value,
+            site_name: document.getElementById('site-name').value,
+            site: document.getElementById('site-site').value,
+            region: document.getElementById('site-region').value,
+            segment: document.getElementById('site-segment').value,
+            sector: document.getElementById('site-sector').value,
+            division: document.getElementById('site-division').value,
+            zone: document.getElementById('site-zone').value,
+            country: document.getElementById('site-country').value,
+            location: document.getElementById('site-location').value,
+            controller_id: document.getElementById('site-controller-id').value,
+            controller_name: document.getElementById('site-controller-name').value,
+            site_controller_email: document.getElementById('site-controller').value,
+            tm_email: document.getElementById('site-tm').value,
+            pm_email: document.getElementById('site-pm').value,
+        };
+        const result = await submitFormUrlEncoded(editId ? 'PUT' : 'POST', editId ? `/sites/${editId}` : '/sites', params, 'site-result');
+        if (result) { loadSites(); if (!editId) resetSiteForm(); }
+    });
+
+    function editSite(s) {
+        document.getElementById('site-edit-id').value = s.id;
+        document.getElementById('site-code').value = s.site_code || '';
+        document.getElementById('site-name').value = s.site_name || '';
+        document.getElementById('site-site').value = s.site || '';
+        document.getElementById('site-region').value = s.region || '';
+        document.getElementById('site-segment').value = s.segment || '';
+        document.getElementById('site-sector').value = s.sector || '';
+        document.getElementById('site-division').value = s.division || '';
+        document.getElementById('site-zone').value = s.zone || '';
+        document.getElementById('site-country').value = s.country || '';
+        document.getElementById('site-location').value = s.location || '';
+        document.getElementById('site-controller-id').value = s.controller_id || '';
+        document.getElementById('site-controller-name').value = s.controller_name || '';
+        document.getElementById('site-controller').value = s.site_controller_email || '';
+        document.getElementById('site-tm').value = s.tm_email || '';
+        document.getElementById('site-pm').value = s.pm_email || '';
+        document.getElementById('site-result').innerHTML = '<div class="result-box info">Editing site: ' + s.site_name + '</div>';
+    }
+
+    async function deactivateSite(id, name) {
+        if (!confirm('Deactivate site: ' + name + '?')) return;
+        await submitFormUrlEncoded('DELETE', `/sites/${id}`, {}, 'site-result');
+        loadSites();
+    }
+
+    let siteDT = null;
+    async function loadSites() {
+        try {
+            const search = document.getElementById('site-search')?.value || '';
+            const resp = await api.request('/sites?page=1&page_size=200' + (search ? '&search=' + encodeURIComponent(search) : ''));
+            if (!resp.success) return;
+            if (siteDT) { siteDT.destroy(); siteDT = null; }
+            const tbody = document.querySelector('#siteTable tbody');
+            tbody.innerHTML = '';
+            (resp.data.items || []).forEach(s => {
+                const tr = document.createElement('tr');
+                const activeBadge = s.is_active ? '<span class="cc-badge cc-badge-success">Active</span>' : '<span class="cc-badge cc-badge-secondary">Inactive</span>';
+                tr.innerHTML = `<td>${s.id}</td><td>${s.site_code||''}</td><td>${s.site_name||''}</td><td>${s.region||''}</td><td>${s.segment||''}</td><td>${s.location||''}</td><td>${activeBadge}</td>
+                    <td><button class="cc-btn cc-btn-sm cc-btn-outline" onclick='editSite(${JSON.stringify(s).replace(/'/g,"&#39;")})'><i class="fas fa-edit"></i></button>
+                    <button class="cc-btn cc-btn-sm cc-btn-outline" style="color:#ef4444;" onclick="deactivateSite(${s.id},'${(s.site_name||'').replace(/'/g,"\\'")}')"><i class="fas fa-trash"></i></button></td>`;
+                tbody.appendChild(tr);
+            });
+            siteDT = $('#siteTable').DataTable({pageLength:15,order:[[0,'desc']],language:{search:'',searchPlaceholder:'Filter...'}});
+        } catch (e) { console.error('Load sites error:', e); }
+    }
+
+    // ============================================================
+    // 3. PROJECT CRUD
+    // ============================================================
+    function resetProjectForm() { document.getElementById('projectForm').reset(); document.getElementById('proj-edit-id').value = ''; document.getElementById('proj-result').innerHTML = ''; }
+
+    document.getElementById('projectForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const editId = document.getElementById('proj-edit-id').value;
+        const params = {
+            project_code: document.getElementById('proj-code').value,
+            project_name: document.getElementById('proj-name').value,
+            project_description: document.getElementById('proj-desc').value,
+            project_type: document.getElementById('proj-type').value,
+            project_manager_email: document.getElementById('proj-manager').value,
+            project_manager_id: document.getElementById('proj-manager-id').value,
+            transition_manager: document.getElementById('proj-transition-mgr').value,
+            transition_manager_id: document.getElementById('proj-transition-mgr-id').value,
+            project_location: document.getElementById('proj-location').value,
+            status: document.getElementById('proj-status').value,
+            start_date: document.getElementById('proj-start').value,
+            target_end_date: document.getElementById('proj-end').value,
+        };
+        const result = await submitFormUrlEncoded(editId ? 'PUT' : 'POST', editId ? `/projects/${editId}` : '/projects', params, 'proj-result');
+        if (result) { loadProjects(); if (!editId) resetProjectForm(); }
+    });
+
+    let projDT = null;
+    async function loadProjects() {
+        try {
+            const resp = await api.request('/projects');
+            if (!resp.success) return;
+            if (projDT) { projDT.destroy(); projDT = null; }
+            const tbody = document.querySelector('#projTable tbody');
+            tbody.innerHTML = '';
+            (resp.data || []).forEach(p => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `<td>${p.id}</td><td>${p.project_code||''}</td><td>${p.project_name||''}</td><td><span class="cc-badge">${p.status||''}</span></td><td>${p.start_date||'-'}</td><td>${p.target_end_date||'-'}</td>
+                    <td><button class="cc-btn cc-btn-sm cc-btn-outline" onclick='editProjectObj(${JSON.stringify(p).replace(/&#39;/g,"&apos;")})'><i class="fas fa-edit"></i></button></td>`;
+                tbody.appendChild(tr);
+            });
+            projDT = $('#projTable').DataTable({pageLength:15,order:[[0,'desc']],language:{search:'',searchPlaceholder:'Filter...'}});
+        } catch (e) { console.error('Load projects error:', e); }
+    }
+    function editProjectObj(p) {
+        document.getElementById('proj-edit-id').value = p.id;
+        document.getElementById('proj-code').value = p.project_code || '';
+        document.getElementById('proj-name').value = p.project_name || '';
+        document.getElementById('proj-desc').value = p.project_description || '';
+        document.getElementById('proj-type').value = p.project_type || '';
+        document.getElementById('proj-manager').value = p.project_manager_email || '';
+        document.getElementById('proj-manager-id').value = p.project_manager_id || '';
+        document.getElementById('proj-transition-mgr').value = p.transition_manager || '';
+        document.getElementById('proj-transition-mgr-id').value = p.transition_manager_id || '';
+        document.getElementById('proj-location').value = p.project_location || '';
+        document.getElementById('proj-status').value = p.status || '';
+        document.getElementById('proj-start').value = p.start_date || '';
+        document.getElementById('proj-end').value = p.target_end_date || '';
+        document.getElementById('proj-result').innerHTML = '<div class="result-box info">Editing project: ' + (p.project_name || '') + '</div>';
+    }
+
+    // ============================================================
+    // 4. CONTROL CRUD
+    // ============================================================
+    function resetControlForm() { document.getElementById('controlForm').reset(); document.getElementById('ctrl-edit-id').value = ''; document.getElementById('ctrl-result').innerHTML = ''; }
+
+    document.getElementById('controlForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const editId = document.getElementById('ctrl-edit-id').value;
+        const params = {
+            control_number: document.getElementById('ctrl-number').value,
+            control_name: document.getElementById('ctrl-name').value,
+            control_description: document.getElementById('ctrl-desc').value,
+            process: document.getElementById('ctrl-process').value,
+            control_type: document.getElementById('ctrl-type').value,
+            control_category: document.getElementById('ctrl-category').value,
+            frequency: document.getElementById('ctrl-freq').value,
+            north_star_ownership: document.getElementById('ctrl-northstar').value,
+            arcs_related: document.getElementById('ctrl-arcs').value,
+            control_owner_email: document.getElementById('ctrl-owner').value,
+            is_sox_control: document.getElementById('ctrl-sox').value,
+        };
+        const result = await submitFormUrlEncoded(editId ? 'PUT' : 'POST', editId ? `/controls/${editId}` : '/controls', params, 'ctrl-result');
+        if (result) { loadControls(); if (!editId) resetControlForm(); }
+    });
+
+    let ctrlDT = null;
+    async function loadControls() {
+        try {
+            const resp = await api.request('/controls');
+            if (!resp.success) return;
+            if (ctrlDT) { ctrlDT.destroy(); ctrlDT = null; }
+            const tbody = document.querySelector('#ctrlTable tbody');
+            tbody.innerHTML = '';
+            (resp.data || []).forEach(c => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `<td>${c.id}</td><td>${c.control_number||''}</td><td>${c.control_name||''}</td><td>${c.control_type||''}</td><td>${c.frequency||''}</td>
+                    <td><button class="cc-btn cc-btn-sm cc-btn-outline" onclick='editControlObj(${JSON.stringify(c).replace(/&#39;/g,"&apos;")})'><i class="fas fa-edit"></i></button></td>`;
+                tbody.appendChild(tr);
+            });
+            ctrlDT = $('#ctrlTable').DataTable({pageLength:15,order:[[0,'desc']],language:{search:'',searchPlaceholder:'Filter...'}});
+        } catch (e) { console.error('Load controls error:', e); }
+    }
+    function editControlObj(c) {
+        document.getElementById('ctrl-edit-id').value = c.id;
+        document.getElementById('ctrl-number').value = c.control_number || '';
+        document.getElementById('ctrl-name').value = c.control_name || '';
+        document.getElementById('ctrl-desc').value = c.control_description || '';
+        document.getElementById('ctrl-process').value = c.process || '';
+        document.getElementById('ctrl-type').value = c.control_type || '';
+        document.getElementById('ctrl-category').value = c.control_category || '';
+        document.getElementById('ctrl-freq').value = c.frequency || '';
+        document.getElementById('ctrl-northstar').value = c.north_star_ownership || '';
+        document.getElementById('ctrl-arcs').value = c.arcs_related || '';
+        document.getElementById('ctrl-owner').value = c.control_owner_email || '';
+        document.getElementById('ctrl-sox').value = c.is_sox_control ? 'true' : 'false';
+        document.getElementById('ctrl-result').innerHTML = '<div class="result-box info">Editing control: ' + (c.control_name || '') + '</div>';
+    }
+
+    // ============================================================
+    // 5. RECORD UPDATE REQUESTS
+    // ============================================================
+    const rurZone = document.getElementById('rur-upload-zone');
+    const rurFile = document.getElementById('rur-file');
+    rurZone.addEventListener('click', () => rurFile.click());
+    rurZone.addEventListener('dragover', (e) => { e.preventDefault(); rurZone.classList.add('dragover'); });
+    rurZone.addEventListener('dragleave', () => rurZone.classList.remove('dragover'));
+    rurZone.addEventListener('drop', (e) => { e.preventDefault(); rurZone.classList.remove('dragover'); rurFile.files = e.dataTransfer.files; showFileName('rur'); });
+    rurFile.addEventListener('change', () => showFileName('rur'));
+
+    function showFileName(prefix) {
+        const file = document.getElementById(prefix + '-file').files[0];
+        document.getElementById(prefix + '-file-name').textContent = file ? file.name + ' (' + (file.size / 1024).toFixed(1) + ' KB)' : '';
+    }
+
+    document.getElementById('rurForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        
+        const entity = document.getElementById('rur-entity').value;
+        const reqType = document.getElementById('rur-type').value;
+        const reason = document.getElementById('rur-reason').value;
+        const file = document.getElementById('rur-file').files[0];
+        
+        // Validation checks before submission
+        if (!entity) {
+            showResult('rur-result', false, 'Please select a Target Entity', 'Select the entity type you want to update');
+            return;
+        }
+        
+        if (!reqType) {
+            showResult('rur-result', false, 'Please select a Request Type', 'Select the type of change you want to make');
+            return;
+        }
+        
+        if (!reason || reason.trim().length < 3) {
+            showResult('rur-result', false, 'Please provide a reason for change', 'Enter at least 3 characters explaining why this change is needed');
+            return;
+        }
+        
+        if (!file) {
+            showResult('rur-result', false, 'Please upload a CSV file', 'Upload a CSV file with the data to update');
+            return;
+        }
+        
+        // Check CSV validation result
+        if (!csvValidationResult) {
+            showResult('rur-result', false, 'CSV not validated', 'Please wait for CSV validation to complete or re-upload the file');
+            return;
+        }
+        
+        if (!csvValidationResult.valid) {
+            let errorMsg = 'CSV validation failed: ' + csvValidationResult.message;
+            let details = '';
+            if (csvValidationResult.errors && csvValidationResult.errors.length > 0) {
+                details = 'Errors: ' + csvValidationResult.errors.slice(0, 3).join('; ');
+                if (csvValidationResult.totalErrors > 3) {
+                    details += ` (+${csvValidationResult.totalErrors - 3} more)`;
+                }
+            }
+            details += ' | Fix the CSV file and re-upload before submitting.';
+            showResult('rur-result', false, errorMsg, details);
+            return;
+        }
+        
+        // All validations passed - proceed with submission
+        const fd = new FormData();
+        fd.append('target_entity', entity);
+        fd.append('request_type', reqType);
+        fd.append('reason', reason);
+        fd.append('file', file);
+
+        try {
+            const resp = await fetch('/api/v1/admin/update-requests/create', { method: 'POST', body: fd });
+            const data = await resp.json();
+            if (resp.ok && data.success) {
+                const pr = data.data.processing_result || {};
+                showResult('rur-result', true, data.message,
+                    `Processed: ${pr.processed || 0} | Errors: ${(pr.errors||[]).length}`);
+                loadAdminSummary();
+                // Reset form and validation state
+                document.getElementById('rurForm').reset();
+                csvValidationResult = null;
+                currentRURConfig = null;
+                document.getElementById('rur-validation-result').innerHTML = '';
+                document.getElementById('rur-file-name').textContent = '';
+                document.getElementById('rur-template-hint').textContent = 'CSV must include the required columns based on request type';
+            } else {
+                showResult('rur-result', false, data.detail || data.message || 'Failed');
+            }
+        } catch (err) {
+            showResult('rur-result', false, err.message);
+        }
+    });
+
+    // ============================================================
+    // 6. ACTIVITY OPERATIONS
+    // ============================================================
+    document.getElementById('mecToggleForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const id = document.getElementById('mec-activity-id').value;
+        const resp = await fetch(`/api/v1/admin/activities/${id}/toggle-mec`, { method: 'POST' });
+        const data = await resp.json();
+        showResult('mec-toggle-result', data.success, data.message || data.detail || 'Done');
+    });
+
+    document.getElementById('bulkMecForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const params = { activity_ids: document.getElementById('bulk-mec-ids').value, set_value: document.getElementById('bulk-mec-action').value };
+        await submitFormUrlEncoded('POST', '/activities/bulk-toggle-mec', params, 'bulk-mec-result');
+    });
+
+    document.getElementById('copyToWtForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const id = document.getElementById('copy-wt-id').value;
+        const resp = await fetch(`/api/v1/admin/activities/${id}/copy-to-transition`, { method: 'POST' });
+        const data = await resp.json();
+        showResult('copy-wt-result', data.success, data.message || data.detail || 'Done');
+    });
+
+    document.getElementById('newActivityForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const params = {
+            site_code: document.getElementById('new-act-site').value,
+            activity_type: document.getElementById('new-act-type').value,
+            sub_activity: document.getElementById('new-act-sub').value,
+            activity_description: document.getElementById('new-act-desc').value,
+            frequency: document.getElementById('new-act-freq').value,
+            first_owner: document.getElementById('new-act-owner').value,
+            first_owner_email: document.getElementById('new-act-owner-email').value,
+            region: document.getElementById('new-act-region').value,
+        };
+        await submitFormUrlEncoded('POST', '/activities/new-from-transition', params, 'new-act-result');
+    });
+
+    // ============================================================
+    // 7. BULK UPLOAD
+    // ============================================================
+    const bulkZone = document.getElementById('bulk-upload-zone');
+    const bulkFile = document.getElementById('bulk-file');
+    bulkZone.addEventListener('click', () => bulkFile.click());
+    bulkZone.addEventListener('dragover', (e) => { e.preventDefault(); bulkZone.classList.add('dragover'); });
+    bulkZone.addEventListener('dragleave', () => bulkZone.classList.remove('dragover'));
+    bulkZone.addEventListener('drop', (e) => { e.preventDefault(); bulkZone.classList.remove('dragover'); bulkFile.files = e.dataTransfer.files; showFileName('bulk'); });
+    bulkFile.addEventListener('change', () => showFileName('bulk'));
+
+    document.getElementById('bulkForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const entity = document.getElementById('bulk-entity').value;
+        const operation = document.getElementById('bulk-operation').value;
+        const file = document.getElementById('bulk-file').files[0];
+        if (!file) { showResult('bulk-result', false, 'Please select a CSV file'); return; }
+        const fd = new FormData();
+        fd.append('operation', operation);
+        fd.append('file', file);
+        try {
+            const resp = await fetch(`/api/v1/admin/bulk/${entity}`, { method: 'POST', body: fd });
+            const data = await resp.json();
+            if (resp.ok && data.success) {
+                const d = data.data || {};
+                showResult('bulk-result', true, data.message,
+                    `Total rows: ${d.total_rows} | Created: ${d.created} | Updated: ${d.updated} | Errors: ${(d.errors||[]).length}`);
+                loadAdminSummary();
+            } else {
+                showResult('bulk-result', false, data.detail || data.message || 'Failed');
+            }
+        } catch (err) {
+            showResult('bulk-result', false, err.message);
+        }
+    });
+
+    // ============================================================
+    // 8. GENERAL REQUESTS
+    // ============================================================
+    document.getElementById('generalForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const params = {
+            request_title: document.getElementById('gen-title').value,
+            request_description: document.getElementById('gen-desc').value,
+            request_category: document.getElementById('gen-category').value,
+            priority: document.getElementById('gen-priority').value,
+        };
+        const result = await submitFormUrlEncoded('POST', '/general-requests', params, 'gen-result');
+        if (result) { document.getElementById('generalForm').reset(); loadGeneralRequests(); }
+    });
+
+    let genDT = null;
+    async function loadGeneralRequests() {
+        try {
+            const resp = await api.request('/admin/general-requests?page=1&page_size=100');
+            if (!resp.success) return;
+            if (genDT) { genDT.destroy(); genDT = null; }
+            const tbody = document.querySelector('#genTable tbody');
+            tbody.innerHTML = '';
+            (resp.data.items || []).forEach(r => {
+                const prBadge = r.priority === 'High' || r.priority === 'Urgent'
+                    ? `<span class="cc-badge cc-badge-danger">${r.priority}</span>`
+                    : `<span class="cc-badge">${r.priority}</span>`;
+                const stBadge = r.status === 'New' ? '<span class="cc-badge cc-badge-info">New</span>' : `<span class="cc-badge">${r.status}</span>`;
+                const tr = document.createElement('tr');
+                tr.innerHTML = `<td>${r.request_number||''}</td><td>${r.request_title||''}</td><td>${r.request_category||''}</td><td>${prBadge}</td><td>${stBadge}</td><td>${r.created_at ? new Date(r.created_at).toLocaleDateString() : '-'}</td>`;
+                tbody.appendChild(tr);
+            });
+            genDT = $('#genTable').DataTable({pageLength:10,order:[[0,'desc']],language:{search:'',searchPlaceholder:'Filter...'}});
+        } catch (e) { console.error('Load general requests error:', e); }
+    }
+
+    // ============================================================
+    // 9. AUDIT LOG
+    // ============================================================
+    let auditDT = null;
+    async function loadAuditLog() {
+        try {
+            const table = document.getElementById('audit-table').value;
+            const action = document.getElementById('audit-action').value;
+            let qs = 'page=1&page_size=200';
+            if (table) qs += '&table_name=' + encodeURIComponent(table);
+            if (action) qs += '&action=' + encodeURIComponent(action);
+            const resp = await api.request('/admin/audit-log?' + qs);
+            if (!resp.success) return;
+            if (auditDT) { auditDT.destroy(); auditDT = null; }
+            const tbody = document.querySelector('#auditTable tbody');
+            tbody.innerHTML = '';
+            (resp.data.items || []).forEach(l => {
+                const actionBadge = l.action === 'CREATE' ? '<span class="cc-badge cc-badge-success">CREATE</span>'
+                    : l.action === 'DELETE' ? '<span class="cc-badge cc-badge-danger">DELETE</span>'
+                    : '<span class="cc-badge cc-badge-warning">UPDATE</span>';
+                const tr = document.createElement('tr');
+                tr.innerHTML = `<td>${l.id}</td><td>${l.table_name||''}</td><td>${l.record_id||''}</td><td>${actionBadge}</td><td>${l.changed_fields||'-'}</td><td>${l.user_email||''}</td><td>${l.timestamp ? new Date(l.timestamp).toLocaleString() : '-'}</td>`;
+                tbody.appendChild(tr);
+            });
+            auditDT = $('#auditTable').DataTable({pageLength:25,order:[[0,'desc']],language:{search:'',searchPlaceholder:'Filter...'}});
+        } catch (e) { console.error('Load audit error:', e); }
+    }
+
+    // ============================================================
+    // INIT
+    // ============================================================
+    document.addEventListener('DOMContentLoaded', () => {
+        loadAdminSummary();
+        loadEmployees();
+        loadGeneralRequests();
+        loadAuditLog();
+    });
+    </script>
+</body>
+</html>

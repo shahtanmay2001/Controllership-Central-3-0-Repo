@@ -1,0 +1,818 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Work Transitions - Controllership Central</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/jquery.dataTables.min.css">
+    <link rel="stylesheet" href="static/css/app.css">
+    <style>
+        /* Phase Tracker Styles */
+        .phase-tracker { display:flex; align-items:center; gap:4px; }
+        .phase-step { display:flex; flex-direction:column; align-items:center; flex:1; }
+        .phase-circle { 
+            width:32px; height:32px; border-radius:50%; display:flex; align-items:center; 
+            justify-content:center; font-size:0.75rem; font-weight:600; 
+            border:2px solid var(--secondary-200); background:#fff; color:var(--secondary-500); 
+            transition: all 0.2s ease;
+        }
+        .phase-circle.not-started { border-color:var(--secondary-200); background:var(--secondary-50); }
+        .phase-circle.in-progress { border-color:var(--warning-500); background:var(--warning-50); color:#92400e; }
+        .phase-circle.completed { border-color:var(--success-500); background:var(--success-50); color:var(--success-700); }
+        .phase-circle.blocked { border-color:var(--danger-500); background:var(--danger-50); color:#be123c; }
+        .phase-label { font-size:0.688rem; color:var(--secondary-500); margin-top:4px; text-align:center; white-space:nowrap; }
+        .phase-connector { width:24px; height:2px; background:var(--secondary-200); margin-bottom:18px; transition: background 0.2s ease; }
+        .phase-connector.done { background:var(--success-500); }
+        
+        /* Tabs */
+        .wt-tabs { 
+            display:flex; gap:0; border-bottom:1px solid var(--secondary-200); 
+            margin-bottom:20px; background:var(--secondary-50); 
+            padding:4px 4px 0; border-radius:var(--radius-lg) var(--radius-lg) 0 0; 
+        }
+        .wt-tab { 
+            padding:10px 18px; cursor:pointer; border-bottom:2px solid transparent; 
+            color:var(--secondary-500); font-size:0.813rem; font-weight:500; 
+            transition:all 0.15s ease; border-radius:var(--radius) var(--radius) 0 0;
+            display:flex; align-items:center; gap:6px; margin-bottom:-1px;
+        }
+        .wt-tab:hover { color:var(--primary-600); background:rgba(139,92,246,0.05); }
+        .wt-tab.active { color:var(--primary-600); background:#fff; border-bottom-color:var(--primary-600); }
+        .wt-tab i { font-size:0.875rem; }
+        .wt-tab-content { display:none; }
+        .wt-tab-content.active { display:block; animation: fadeIn 0.2s ease; }
+        
+        /* Form grid */
+        .edit-grid { display:grid; grid-template-columns:repeat(2,1fr); gap:16px; }
+        .edit-grid .full-width { grid-column:1/-1; }
+        .edit-grid label { 
+            display:block; font-size:0.688rem; color:var(--secondary-600); 
+            margin-bottom:6px; font-weight:600; text-transform:uppercase; 
+            letter-spacing:0.03em; 
+        }
+        .edit-grid input, .edit-grid select, .edit-grid textarea { 
+            width:100%; height:36px; padding:0 12px; 
+            border:1px solid var(--secondary-200); border-radius:var(--radius);
+            font-size:0.813rem; font-family:var(--font-sans); color:var(--secondary-900);
+            transition:all 0.15s ease; background:#fff;
+        }
+        .edit-grid textarea { height:auto; min-height:80px; padding:10px 12px; }
+        .edit-grid input:focus, .edit-grid select:focus, .edit-grid textarea:focus {
+            outline:none; border-color:var(--primary-500); 
+            box-shadow:0 0 0 3px rgba(139,92,246,0.1);
+        }
+        
+        /* Issue list */
+        .issue-item { 
+            padding:14px 16px; border:1px solid var(--secondary-200); 
+            border-radius:var(--radius-lg); margin-bottom:10px; background:#fff;
+            transition:all 0.15s ease;
+        }
+        .issue-item:hover { background:var(--secondary-50); border-color:var(--secondary-300); }
+        .issue-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; }
+        .issue-type { font-weight:600; color:var(--secondary-900); font-size:0.813rem; }
+        .issue-desc { font-size:0.813rem; color:var(--secondary-600); line-height:1.5; }
+    </style>
+</head>
+<body>
+    <!-- Sidebar -->
+    <aside class="cc-sidebar">
+        <div class="cc-sidebar-brand">
+            <h2><span class="brand-icon"><i class="fas fa-chart-line"></i></span> Controllership Central</h2>
+            <p>GFSS Operations</p>
+        </div>
+        <nav class="cc-sidebar-nav">
+            <div class="nav-section">
+                <span class="nav-section-label">Overview</span>
+                <a href="dashboard.html"><i class="fas fa-grid-2"></i> Dashboard</a>
+            </div>
+            <div class="nav-section">
+                <span class="nav-section-label">Activities</span>
+                <a href="activities.html"><i class="fas fa-tasks"></i> Activities</a>
+                <a href="master-data.html"><i class="fas fa-database"></i> Master Data</a>
+            </div>
+            <div class="nav-section">
+                <span class="nav-section-label">Work Transitions</span>
+                <a href="work-transitions.html" class="active"><i class="fas fa-right-left"></i> Work Transitions</a>
+                <a href="issues.html" class="nav-sub-item"><i class="fas fa-circle-exclamation"></i> Work Transition Issue Log</a>
+            </div>
+            <div class="nav-section">
+                <span class="nav-section-label">Operations</span>
+                <a href="mec.html"><i class="fas fa-calendar-check"></i> Month End Checklist</a>
+                <a href="requests.html"><i class="fas fa-file-pen"></i> Update Requests</a>
+            </div>
+            <div class="nav-section">
+                <span class="nav-section-label">Insights</span>
+                <a href="reports.html"><i class="fas fa-chart-column"></i> Reports</a>
+            </div>
+            <div class="nav-section">
+                <span class="nav-section-label">Administration</span>
+                <a href="admin.html"><i class="fas fa-gear"></i> Admin Operations</a>
+            </div>
+        </nav>
+        <div class="cc-sidebar-user">
+            <div class="user-avatar" id="sidebar-avatar">A</div>
+            <div class="user-info">
+                <span class="user-name" id="sidebar-name">Loading...</span>
+                <span class="user-email" id="sidebar-email">user@eaton.com</span>
+            </div>
+        </div>
+        <div class="cc-sidebar-footer">
+            <a href="#" id="logout-btn"><i class="fas fa-arrow-right-from-bracket"></i> Sign Out</a>
+        </div>
+    </aside>
+
+    <div class="cc-main">
+        <header class="cc-header">
+            <div class="cc-header-title">
+                <h1><i class="fas fa-right-left"></i> Work Transitions</h1>
+            </div>
+            <div class="cc-header-user">
+                <div class="user-meta" style="text-align:right;">
+                    <span class="user-name" id="user-name">Loading...</span>
+                    <span class="user-email" id="user-email">user@eaton.com</span>
+                </div>
+                <div class="user-avatar" id="user-avatar">A</div>
+            </div>
+        </header>
+
+        <main class="cc-content fade-in">
+            <!-- KPI Summary Cards -->
+            <div style="display:grid;grid-template-columns:repeat(6,1fr);gap:14px;margin-bottom:24px;">
+                <div class="stat-card">
+                    <div><div class="stat-label">Total Transitions</div><div class="stat-value" id="kpi-total">-</div></div>
+                    <div class="stat-icon indigo"><i class="fas fa-right-left"></i></div>
+                </div>
+                <div class="stat-card">
+                    <div><div class="stat-label">Cross Training</div><div class="stat-value" id="kpi-ct">-</div></div>
+                    <div class="stat-icon amber"><i class="fas fa-users"></i></div>
+                </div>
+                <div class="stat-card">
+                    <div><div class="stat-label">Guided Phase</div><div class="stat-value" id="kpi-guided">-</div></div>
+                    <div class="stat-icon teal"><i class="fas fa-user-check"></i></div>
+                </div>
+                <div class="stat-card">
+                    <div><div class="stat-label">Unguided Phase</div><div class="stat-value" id="kpi-unguided">-</div></div>
+                    <div class="stat-icon violet"><i class="fas fa-user-graduate"></i></div>
+                </div>
+                <div class="stat-card">
+                    <div><div class="stat-label">Completed</div><div class="stat-value" id="kpi-completed">-</div></div>
+                    <div class="stat-icon emerald"><i class="fas fa-check-circle"></i></div>
+                </div>
+                <div class="stat-card">
+                    <div><div class="stat-label">SOP Pending</div><div class="stat-value" id="kpi-sop">-</div></div>
+                    <div class="stat-icon red"><i class="fas fa-file-signature"></i></div>
+                </div>
+            </div>
+
+            <!-- Filters -->
+            <div class="cc-filters">
+                <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr 1fr auto;gap:16px;align-items:end;">
+                    <div>
+                        <label>Region</label>
+                        <select id="filter-region"><option value="">All Regions</option></select>
+                    </div>
+                    <div>
+                        <label>Cross Training</label>
+                        <select id="filter-ct">
+                            <option value="">All</option>
+                            <option value="Not Started">Not Started</option>
+                            <option value="In Progress">In Progress</option>
+                            <option value="Completed">Completed</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label>Guided</label>
+                        <select id="filter-guided">
+                            <option value="">All</option>
+                            <option value="Not Started">Not Started</option>
+                            <option value="In Progress">In Progress</option>
+                            <option value="Completed">Completed</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label>Unguided</label>
+                        <select id="filter-unguided">
+                            <option value="">All</option>
+                            <option value="Not Started">Not Started</option>
+                            <option value="In Progress">In Progress</option>
+                            <option value="Completed">Completed</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label>SOP Status</label>
+                        <select id="filter-sop">
+                            <option value="">All</option>
+                            <option value="Not Started">Not Started</option>
+                            <option value="Submitted">Submitted</option>
+                            <option value="Approved">Approved</option>
+                            <option value="Rejected">Rejected</option>
+                        </select>
+                    </div>
+                    <div style="display:flex;gap:8px;">
+                        <button class="cc-btn cc-btn-primary" id="apply-filters"><i class="fas fa-filter"></i> Apply</button>
+                        <button class="cc-btn cc-btn-secondary" id="reset-filters"><i class="fas fa-rotate-left"></i></button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Table -->
+            <div class="cc-card">
+                <div class="cc-card-header">
+                    <h3><i class="fas fa-list" style="color:var(--primary-500);"></i> Work Transitions List</h3>
+                    <button class="cc-btn cc-btn-success cc-btn-sm" id="export-excel"><i class="fas fa-file-excel"></i> Export</button>
+                </div>
+                <div class="cc-card-body" style="padding:0 20px 20px;">
+                    <table id="wt-table" class="display" style="width:100%;">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Line#</th>
+                                <th>Activity</th>
+                                <th>Site</th>
+                                <th>Region</th>
+                                <th>Owner</th>
+                                <th>Cross Training</th>
+                                <th>Guided</th>
+                                <th>Unguided</th>
+                                <th>SOP</th>
+                                <th>Completion</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Detail/Edit Modal -->
+    <div class="cc-modal-overlay" id="wtModal">
+        <div class="cc-modal cc-modal-xl" style="max-width:900px;">
+            <div class="cc-modal-header">
+                <h3 id="modal-title">Work Transition Details</h3>
+                <button class="cc-modal-close" onclick="closeModal('wtModal')">&times;</button>
+            </div>
+            <div class="cc-modal-body" style="max-height:70vh;overflow-y:auto;">
+                <!-- Phase Tracker -->
+                <div id="phase-tracker-container" style="margin-bottom:24px;"></div>
+                
+                <!-- Tabs -->
+                <div class="wt-tabs">
+                    <div class="wt-tab active" data-tab="details">Details</div>
+                    <div class="wt-tab" data-tab="edit">Edit Phases</div>
+                    <div class="wt-tab" data-tab="issues">Issues</div>
+                </div>
+                
+                <!-- Details Tab -->
+                <div class="wt-tab-content active" id="tab-details"></div>
+                
+                <!-- Edit Tab -->
+                <div class="wt-tab-content" id="tab-edit"></div>
+                
+                <!-- Issues Tab -->
+                <div class="wt-tab-content" id="tab-issues"></div>
+            </div>
+            <div class="cc-modal-footer" id="modal-footer">
+                <button class="cc-btn cc-btn-secondary" onclick="closeModal('wtModal')">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://code.jquery.com/jquery-3.7.0.min.js"></script>
+    <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="static/js/api.js"></script>
+    <script src="static/js/utils.js"></script>
+    
+    <script>
+        let wtTable;
+        let currentTransition = null;
+        const API_WT = '/api/v1/work-transitions';
+
+        // ══════════════════════════════════════════════════════════════
+        // MODAL HELPERS
+        // ══════════════════════════════════════════════════════════════
+        function openModal(id) { document.getElementById(id).classList.add('active'); }
+        function closeModal(id) { document.getElementById(id).classList.remove('active'); currentTransition = null; }
+
+        // Tab switching
+        document.querySelectorAll('.wt-tab').forEach(tab => {
+            tab.addEventListener('click', () => {
+                document.querySelectorAll('.wt-tab').forEach(t => t.classList.remove('active'));
+                document.querySelectorAll('.wt-tab-content').forEach(c => c.classList.remove('active'));
+                tab.classList.add('active');
+                document.getElementById('tab-' + tab.dataset.tab).classList.add('active');
+            });
+        });
+
+        // ══════════════════════════════════════════════════════════════
+        // PHASE TRACKER
+        // ══════════════════════════════════════════════════════════════
+        function renderPhaseTracker(t) {
+            const getClass = (status) => {
+                if (status === 'Completed') return 'completed';
+                if (status === 'In Progress') return 'in-progress';
+                if (status === 'Blocked' || status === 'On Hold') return 'blocked';
+                return 'not-started';
+            };
+            const getIcon = (status) => {
+                if (status === 'Completed') return '<i class="fas fa-check"></i>';
+                if (status === 'In Progress') return '<i class="fas fa-spinner"></i>';
+                if (status === 'Blocked' || status === 'On Hold') return '<i class="fas fa-pause"></i>';
+                return '<i class="fas fa-circle"></i>';
+            };
+            const ct = t.cross_training_status || 'Not Started';
+            const gd = t.guided_status || 'Not Started';
+            const ug = t.unguided_status || 'Not Started';
+            
+            return `
+                <div class="phase-tracker">
+                    <div class="phase-step">
+                        <div class="phase-circle ${getClass(ct)}">${getIcon(ct)}</div>
+                        <div class="phase-label">Cross Training<br><small>${ct}</small></div>
+                    </div>
+                    <div class="phase-connector ${ct === 'Completed' ? 'done' : ''}"></div>
+                    <div class="phase-step">
+                        <div class="phase-circle ${getClass(gd)}">${getIcon(gd)}</div>
+                        <div class="phase-label">Guided<br><small>${gd}</small></div>
+                    </div>
+                    <div class="phase-connector ${gd === 'Completed' ? 'done' : ''}"></div>
+                    <div class="phase-step">
+                        <div class="phase-circle ${getClass(ug)}">${getIcon(ug)}</div>
+                        <div class="phase-label">Unguided<br><small>${ug}</small></div>
+                    </div>
+                </div>`;
+        }
+
+        // ══════════════════════════════════════════════════════════════
+        // LOAD KPI SUMMARY + REGIONS
+        // ══════════════════════════════════════════════════════════════
+        async function loadSummary() {
+            try {
+                const resp = await fetch(API_WT + '/summary');
+                const json = await resp.json();
+                if (json.success && json.data) {
+                    const d = json.data;
+                    document.getElementById('kpi-total').textContent = d.total || 0;
+                    document.getElementById('kpi-ct').textContent = d.cross_training_active || 0;
+                    document.getElementById('kpi-guided').textContent = d.guided_active || 0;
+                    document.getElementById('kpi-unguided').textContent = d.unguided_active || 0;
+                    document.getElementById('kpi-completed').textContent = d.completed || 0;
+                    document.getElementById('kpi-sop').textContent = d.sop_pending || 0;
+                    
+                    // Populate region filter
+                    const regionSelect = document.getElementById('filter-region');
+                    regionSelect.innerHTML = '<option value="">All Regions</option>';
+                    (d.regions || []).forEach(r => {
+                        regionSelect.innerHTML += `<option value="${r}">${r}</option>`;
+                    });
+                }
+            } catch (e) { console.error('Failed to load summary', e); }
+        }
+
+        // ══════════════════════════════════════════════════════════════
+        // SERVER-SIDE DATATABLE
+        // ══════════════════════════════════════════════════════════════
+        function initDataTable() {
+            wtTable = $('#wt-table').DataTable({
+                processing: true,
+                serverSide: true,
+                ajax: {
+                    url: API_WT + '/dt',
+                    type: 'GET',
+                    data: function(d) {
+                        d.region = document.getElementById('filter-region').value;
+                        d.cross_training = document.getElementById('filter-ct').value;
+                        d.guided = document.getElementById('filter-guided').value;
+                        d.unguided = document.getElementById('filter-unguided').value;
+                        d.sop_status = document.getElementById('filter-sop').value;
+                        return d;
+                    },
+                    error: function(xhr) {
+                        console.error('DataTable error', xhr);
+                        showToast('Failed to load data', 'error');
+                    }
+                },
+                columns: [
+                    { data: 'id', width: '50px' },
+                    { data: 'line_number', defaultContent: '-' },
+                    { data: 'activity_description', defaultContent: '-', render: (d) => d ? (d.length > 40 ? d.substring(0,40)+'...' : d) : '-' },
+                    { data: 'site_name', defaultContent: '-' },
+                    { data: 'region', defaultContent: '-' },
+                    { data: 'from_owner', defaultContent: '-', render: (d) => d ? (d.length > 15 ? d.substring(0,15)+'...' : d) : '-' },
+                    { data: 'cross_training_status', render: (d) => getStatusBadge(d || 'Not Started') },
+                    { data: 'guided_status', render: (d) => getStatusBadge(d || 'Not Started') },
+                    { data: 'unguided_status', render: (d) => getStatusBadge(d || 'Not Started') },
+                    { data: 'sop_status', render: (d) => getStatusBadge(d || 'Not Started') },
+                    { data: 'completion_percentage', render: (d) => {
+                        const pct = d || 0;
+                        return `<div style="display:flex;align-items:center;gap:6px;min-width:80px;">
+                            <div style="flex:1;height:6px;background:#e2e8f0;border-radius:3px;overflow:hidden;">
+                                <div style="width:${pct}%;height:100%;background:var(--primary-500);"></div>
+                            </div>
+                            <span style="font-size:0.72rem;color:#64748b;">${pct}%</span>
+                        </div>`;
+                    }},
+                    { data: 'id', orderable: false, render: (id) => `
+                        <button class="cc-btn cc-btn-primary cc-btn-icon view-wt" data-id="${id}" title="View/Edit">
+                            <i class="fas fa-eye"></i>
+                        </button>` 
+                    }
+                ],
+                order: [[0, 'desc']],
+                pageLength: 25,
+                lengthMenu: [10, 25, 50, 100],
+                dom: '<"top"lf>rt<"bottom"ip>',
+                language: { processing: '<i class="fas fa-spinner fa-spin"></i> Loading...' }
+            });
+
+            $('#wt-table').on('click', '.view-wt', function() {
+                viewTransition($(this).data('id'));
+            });
+        }
+
+        // ══════════════════════════════════════════════════════════════
+        // VIEW TRANSITION (modal)
+        // ══════════════════════════════════════════════════════════════
+        async function viewTransition(id) {
+            try {
+                showLoader();
+                const resp = await fetch(API_WT + '/' + id);
+                const json = await resp.json();
+                if (!json.success) throw new Error('Failed to load');
+                const t = json.data;
+                currentTransition = t;
+
+                document.getElementById('modal-title').textContent = `Transition #${t.id} - ${t.line_number || 'N/A'}`;
+                document.getElementById('phase-tracker-container').innerHTML = renderPhaseTracker(t);
+
+                // Details tab
+                document.getElementById('tab-details').innerHTML = `
+                    <div class="detail-grid">
+                        <div class="detail-item"><span class="detail-label">Line Number</span><span class="detail-value">${t.line_number || '-'}</span></div>
+                        <div class="detail-item"><span class="detail-label">Activity</span><span class="detail-value">${t.activity_description || '-'}</span></div>
+                        <div class="detail-item"><span class="detail-label">Site</span><span class="detail-value">${t.site_name || '-'}</span></div>
+                        <div class="detail-item"><span class="detail-label">Region</span><span class="detail-value">${t.region || '-'}</span></div>
+                        <div class="detail-item"><span class="detail-label">Segment</span><span class="detail-value">${t.segment || '-'}</span></div>
+                        <div class="detail-item"><span class="detail-label">Process</span><span class="detail-value">${t.process || '-'}</span></div>
+                        <div class="detail-item"><span class="detail-label">Sub-Process</span><span class="detail-value">${t.subprocess || '-'}</span></div>
+                        <div class="detail-item"><span class="detail-label">Completion</span><span class="detail-value">${t.completion_percentage || 0}%</span></div>
+                        <div class="detail-divider"></div>
+                        <div class="detail-item"><span class="detail-label">Current Owner (From)</span><span class="detail-value">${t.from_owner || '-'}</span></div>
+                        <div class="detail-item"><span class="detail-label">Future Owner (To)</span><span class="detail-value">${t.to_owner || '-'}</span></div>
+                        <div class="detail-item"><span class="detail-label">Current Team</span><span class="detail-value">${t.current_team_owner || '-'}</span></div>
+                        <div class="detail-item"><span class="detail-label">Future Team</span><span class="detail-value">${t.future_team_owner || '-'}</span></div>
+                        <div class="detail-divider"></div>
+                        <div class="detail-item"><span class="detail-label">SOP Status</span><span class="detail-value">${getStatusBadge(t.sop_status || 'Not Started')}</span></div>
+                        <div class="detail-item"><span class="detail-label">SOP Link</span><span class="detail-value">${t.sop_link ? `<a href="${t.sop_link}" target="_blank">${t.sop_link}</a>` : '-'}</span></div>
+                        <div class="detail-item"><span class="detail-label">Sprint</span><span class="detail-value">${t.sprint || '-'}</span></div>
+                        <div class="detail-item"><span class="detail-label">Project</span><span class="detail-value">${t.project_name || '-'}</span></div>
+                        <div class="detail-full" style="margin-top:12px;">
+                            <span class="detail-label">Comments</span>
+                            <p style="margin-top:6px;color:#334155;font-size:0.88rem;">${t.phase_comments || 'No comments'}</p>
+                        </div>
+                    </div>
+                    ${t.sop_status === 'Submitted' || t.sop_status === 'In Progress' ? `
+                    <div style="margin-top:20px;padding:16px;background:#fffbeb;border:1px solid #fcd34d;border-radius:8px;">
+                        <h4 style="margin:0 0 12px;color:#92400e;font-size:0.9rem;"><i class="fas fa-file-signature"></i> SOP Approval Required</h4>
+                        <div style="display:flex;gap:8px;">
+                            <button class="cc-btn cc-btn-success" onclick="sopAction('approve')"><i class="fas fa-check"></i> Approve SOP</button>
+                            <button class="cc-btn cc-btn-danger" onclick="sopAction('reject')"><i class="fas fa-times"></i> Reject SOP</button>
+                        </div>
+                    </div>` : ''}
+                `;
+
+                // Edit tab
+                document.getElementById('tab-edit').innerHTML = `
+                    <form id="edit-form" class="edit-grid">
+                        <div>
+                            <label>Cross Training Status</label>
+                            <select name="cross_training_status">
+                                ${['Not Started','In Progress','On Hold','Completed','Blocked'].map(s => `<option value="${s}" ${t.cross_training_status===s?'selected':''}>${s}</option>`).join('')}
+                            </select>
+                        </div>
+                        <div>
+                            <label>Guided Phase Status</label>
+                            <select name="guided_status">
+                                ${['Not Started','In Progress','On Hold','Completed','Blocked'].map(s => `<option value="${s}" ${t.guided_status===s?'selected':''}>${s}</option>`).join('')}
+                            </select>
+                        </div>
+                        <div>
+                            <label>Unguided Phase Status</label>
+                            <select name="unguided_status">
+                                ${['Not Started','In Progress','On Hold','Completed','Blocked'].map(s => `<option value="${s}" ${t.unguided_status===s?'selected':''}>${s}</option>`).join('')}
+                            </select>
+                        </div>
+                        <div>
+                            <label>SOP Status</label>
+                            <select name="sop_status">
+                                ${['Not Started','Submitted','In Progress','Approved','Rejected'].map(s => `<option value="${s}" ${t.sop_status===s?'selected':''}>${s}</option>`).join('')}
+                            </select>
+                        </div>
+                        <div class="full-width">
+                            <label>SOP Link</label>
+                            <input type="url" name="sop_link" value="${t.sop_link || ''}" placeholder="https://...">
+                        </div>
+                        <div>
+                            <label>Future Owner</label>
+                            <input type="text" name="to_owner" value="${t.to_owner || ''}">
+                        </div>
+                        <div>
+                            <label>Future Owner Email</label>
+                            <input type="email" name="to_owner_email" value="${t.to_owner_email || ''}">
+                        </div>
+                        <div>
+                            <label>Future Team</label>
+                            <input type="text" name="future_team_owner" value="${t.future_team_owner || ''}">
+                        </div>
+                        <div>
+                            <label>Sprint</label>
+                            <input type="text" name="sprint" value="${t.sprint || ''}">
+                        </div>
+                        <div class="full-width">
+                            <label>Project Name</label>
+                            <input type="text" name="project_name" value="${t.project_name || ''}">
+                        </div>
+                        <div class="full-width">
+                            <label>Comments / Notes</label>
+                            <textarea name="phase_comments" rows="3">${t.phase_comments || ''}</textarea>
+                        </div>
+                        <div class="full-width" style="text-align:right;margin-top:8px;">
+                            <button type="submit" class="cc-btn cc-btn-primary"><i class="fas fa-save"></i> Save Changes</button>
+                        </div>
+                    </form>
+                `;
+
+                // Issues tab
+                renderIssuesTab(t.issues || []);
+
+                // Reset to details tab
+                document.querySelectorAll('.wt-tab').forEach(t => t.classList.remove('active'));
+                document.querySelectorAll('.wt-tab-content').forEach(c => c.classList.remove('active'));
+                document.querySelector('.wt-tab[data-tab="details"]').classList.add('active');
+                document.getElementById('tab-details').classList.add('active');
+
+                openModal('wtModal');
+
+                // Attach edit form handler
+                document.getElementById('edit-form').addEventListener('submit', saveTransition);
+            } catch (e) {
+                showToast('Failed to load transition: ' + e.message, 'error');
+            } finally { hideLoader(); }
+        }
+
+        // ══════════════════════════════════════════════════════════════
+        // SAVE TRANSITION
+        // ══════════════════════════════════════════════════════════════
+        async function saveTransition(e) {
+            e.preventDefault();
+            if (!currentTransition) return;
+            const form = e.target;
+            const data = Object.fromEntries(new FormData(form));
+            try {
+                showLoader();
+                const resp = await fetch(API_WT + '/' + currentTransition.id, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+                const json = await resp.json();
+                if (json.success) {
+                    showToast('Transition updated successfully', 'success');
+                    wtTable.ajax.reload(null, false);
+                    loadSummary();
+                    closeModal('wtModal');
+                } else {
+                    showToast(json.message || 'Update failed', 'error');
+                }
+            } catch (e) {
+                showToast('Error: ' + e.message, 'error');
+            } finally { hideLoader(); }
+        }
+
+        // ══════════════════════════════════════════════════════════════
+        // SOP APPROVE/REJECT
+        // ══════════════════════════════════════════════════════════════
+        async function sopAction(action) {
+            if (!currentTransition) return;
+            const comments = prompt(`Enter comments for ${action}:`, '');
+            if (comments === null) return;
+            try {
+                showLoader();
+                const resp = await fetch(API_WT + '/' + currentTransition.id + '/sop-action', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ action, comments })
+                });
+                const json = await resp.json();
+                if (json.success) {
+                    showToast(`SOP ${action}d successfully`, 'success');
+                    wtTable.ajax.reload(null, false);
+                    loadSummary();
+                    closeModal('wtModal');
+                } else {
+                    showToast(json.message || 'Action failed', 'error');
+                }
+            } catch (e) {
+                showToast('Error: ' + e.message, 'error');
+            } finally { hideLoader(); }
+        }
+
+        // ══════════════════════════════════════════════════════════════
+        // ISSUES TAB
+        // ══════════════════════════════════════════════════════════════
+        function renderIssuesTab(issues) {
+            let html = `
+                <div style="margin-bottom:16px;">
+                    <button class="cc-btn cc-btn-primary cc-btn-sm" onclick="showReportIssueForm()"><i class="fas fa-plus"></i> Report Issue</button>
+                </div>
+                <div id="issue-form-container" style="display:none;margin-bottom:16px;padding:16px;background:#f8fafc;border-radius:8px;border:1px solid #e2e8f0;">
+                    <h4 style="margin:0 0 12px;font-size:0.9rem;color:var(--primary-600);"><i class="fas fa-exclamation-circle"></i> Report Issue for this Activity</h4>
+                    <form id="issue-form" class="edit-grid">
+                        <div>
+                            <label>Issue Type <span style="color:red;">*</span></label>
+                            <select name="issue_type" required>
+                                <option value="">Select Issue Type</option>
+                                <option value="Activity Deferred">Activity Deferred</option>
+                                <option value="Activity No Longer Needed">Activity No Longer Needed</option>
+                                <option value="Activity Not Performed to Expectation">Activity Not Performed to Expectation</option>
+                                <option value="Activity Reassignment">Activity Reassignment</option>
+                                <option value="Duplicate">Duplicate</option>
+                                <option value="Prioritization (Level Load) issue">Prioritization (Level Load) issue</option>
+                                <option value="Resource Availability">Resource Availability</option>
+                                <option value="SOP/Process Issues">SOP/Process Issues</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label>Activity Phase</label>
+                            <select name="activity_phase">
+                                <option value="">Select Phase</option>
+                                <option value="Guided">Guided</option>
+                                <option value="SOP Hand Off/Observation">SOP Hand Off/Observation</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label>Severity <span style="color:red;">*</span></label>
+                            <select name="severity" required>
+                                <option value="">Select Severity</option>
+                                <option value="High">High</option>
+                                <option value="Low">Low</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label>Site</label>
+                            <input type="text" name="site" value="${currentTransition?.site_name || ''}" readonly style="background:#f1f5f9;">
+                        </div>
+                        <div class="full-width">
+                            <label>Issue Description <span style="color:red;">*</span></label>
+                            <textarea name="issue_description" rows="3" required placeholder="Describe the issue in detail..."></textarea>
+                        </div>
+                        <!-- Hidden fields auto-populated from transition context -->
+                        <input type="hidden" name="central_repository_id" value="${currentTransition?.central_repository_id || ''}">
+                        <input type="hidden" name="activity_details" value="${currentTransition?.activity_description || ''}">
+                        <input type="hidden" name="project_name" value="${currentTransition?.project_name || ''}">
+                        <input type="hidden" name="segment" value="${currentTransition?.segment || ''}">
+                        <input type="hidden" name="region" value="${currentTransition?.region || ''}">
+                        <input type="hidden" name="trainer_name" value="${currentTransition?.from_owner || ''}">
+                        <input type="hidden" name="trainee_name" value="${currentTransition?.to_owner || ''}">
+                        <div class="full-width" style="display:flex;gap:8px;justify-content:flex-end;">
+                            <button type="button" class="cc-btn cc-btn-secondary cc-btn-sm" onclick="hideReportIssueForm()">Cancel</button>
+                            <button type="submit" class="cc-btn cc-btn-primary cc-btn-sm"><i class="fas fa-paper-plane"></i> Submit Issue</button>
+                        </div>
+                    </form>
+                </div>
+                <div id="issues-list">`;
+            
+            if (issues.length === 0) {
+                html += '<p style="color:#64748b;font-size:0.88rem;text-align:center;">No issues reported for this transition.</p>';
+            } else {
+                issues.forEach(i => {
+                    html += `
+                        <div class="issue-item">
+                            <div class="issue-header">
+                                <span class="issue-type"><i class="fas fa-bug"></i> ${i.issue_type}</span>
+                                <span>${getStatusBadge(i.severity)}</span>
+                            </div>
+                            <p class="issue-desc">${i.issue_description || '-'}</p>
+                            <div style="font-size:0.72rem;color:#94a3b8;margin-top:6px;">
+                                Status: ${i.issue_status || '-'} | By: ${i.requestor_name || '-'} | ${i.created_at ? new Date(i.created_at).toLocaleDateString() : '-'}
+                            </div>
+                        </div>`;
+                });
+            }
+            html += '</div>';
+            document.getElementById('tab-issues').innerHTML = html;
+
+            // Attach form handler
+            setTimeout(() => {
+                const form = document.getElementById('issue-form');
+                if (form) form.addEventListener('submit', submitIssue);
+            }, 100);
+        }
+
+        function showReportIssueForm() {
+            document.getElementById('issue-form-container').style.display = 'block';
+        }
+        function hideReportIssueForm() {
+            document.getElementById('issue-form-container').style.display = 'none';
+        }
+
+        async function submitIssue(e) {
+            e.preventDefault();
+            if (!currentTransition) return;
+            const form = e.target;
+            const formData = new FormData(form);
+            const data = Object.fromEntries(formData);
+            
+            // Add context from current transition
+            data.central_repository_id = currentTransition.central_repository_id || null;
+            data.activity_details = currentTransition.activity_description || '';
+            data.project_name = currentTransition.project_name || '';
+            data.segment = currentTransition.segment || '';
+            data.region = currentTransition.region || '';
+            data.site = data.site || currentTransition.site_name || '';
+            data.trainer_name = currentTransition.from_owner || '';
+            data.trainee_name = currentTransition.to_owner || '';
+            data.requestor = localStorage.getItem('user_email') || 'user@eaton.com';
+            
+            try {
+                showLoader();
+                // Use the main issues API endpoint
+                const resp = await api.createIssue(data);
+                
+                if (resp.success) {
+                    showToast(`Issue ${resp.data.issue_number} reported successfully!`, 'success');
+                    form.reset();
+                    hideReportIssueForm();
+                    // Reload issues
+                    const resp2 = await fetch(API_WT + '/' + currentTransition.id + '/issues');
+                    const json2 = await resp2.json();
+                    renderIssuesTab(json2.data || []);
+                } else {
+                    showToast(resp.message || 'Failed to submit issue', 'error');
+                }
+            } catch (e) {
+                showToast('Error: ' + e.message, 'error');
+            } finally { hideLoader(); }
+        }
+
+        // ══════════════════════════════════════════════════════════════
+        // FILTER HANDLERS
+        // ══════════════════════════════════════════════════════════════
+        document.getElementById('apply-filters').addEventListener('click', () => {
+            wtTable.ajax.reload();
+        });
+
+        document.getElementById('reset-filters').addEventListener('click', () => {
+            document.getElementById('filter-region').value = '';
+            document.getElementById('filter-ct').value = '';
+            document.getElementById('filter-guided').value = '';
+            document.getElementById('filter-unguided').value = '';
+            document.getElementById('filter-sop').value = '';
+            wtTable.ajax.reload();
+        });
+
+        // ══════════════════════════════════════════════════════════════
+        // EXPORT
+        // ══════════════════════════════════════════════════════════════
+        document.getElementById('export-excel').addEventListener('click', async () => {
+            const params = {
+                region: document.getElementById('filter-region').value,
+                cross_training: document.getElementById('filter-ct').value,
+                guided: document.getElementById('filter-guided').value,
+                unguided: document.getElementById('filter-unguided').value,
+                sop_status: document.getElementById('filter-sop').value
+            };
+            await exportFromDTEndpoint(
+                '/api/v1/work-transitions/dt',
+                api.getAuthHeaders(),
+                params,
+                [
+                    { key: 'id', label: 'ID' },
+                    { key: 'line_number', label: 'Line #' },
+                    { key: 'activity_description', label: 'Activity' },
+                    { key: 'site_name', label: 'Site' },
+                    { key: 'region', label: 'Region' },
+                    { key: 'from_owner', label: 'From Owner' },
+                    { key: 'to_owner', label: 'To Owner' },
+                    { key: 'cross_training_status', label: 'Cross Training Status' },
+                    { key: 'guided_status', label: 'Guided Status' },
+                    { key: 'unguided_status', label: 'Unguided Status' },
+                    { key: 'sop_status', label: 'SOP Status' },
+                    { key: 'completion_percentage', label: 'Completion %' }
+                ],
+                'Work_Transitions'
+            );
+        });
+
+        // ══════════════════════════════════════════════════════════════
+        // INIT
+        // ══════════════════════════════════════════════════════════════
+        loadSummary();
+        initDataTable();
+    </script>
+</body>
+</html>

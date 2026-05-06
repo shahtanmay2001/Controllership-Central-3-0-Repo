@@ -1,0 +1,132 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sign In - Controllership Central</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="static/css/app.css">
+</head>
+<body>
+    <div class="cc-login-bg">
+        <!-- Left Panel - Branding -->
+        <div class="cc-login-left">
+            <div class="content">
+                <div style="margin-bottom:24px;">
+                    <div style="width:56px;height:56px;background:rgba(255,255,255,0.15);border-radius:14px;display:flex;align-items:center;justify-content:center;margin:0 auto 20px;backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,0.15);">
+                        <i class="fas fa-chart-line" style="font-size:1.5rem;"></i>
+                    </div>
+                    <h1>Controllership Central</h1>
+                    <p>Modern enterprise platform for Global Financial Shared Services operations management.</p>
+                </div>
+                <div class="features">
+                    <div class="feature-item">
+                        <i class="fas fa-database"></i>
+                        <span>Manage 200,000+ financial activities across sites</span>
+                    </div>
+                    <div class="feature-item">
+                        <i class="fas fa-exchange-alt"></i>
+                        <span>Track work transitions and knowledge transfer</span>
+                    </div>
+                    <div class="feature-item">
+                        <i class="fas fa-exclamation-circle"></i>
+                        <span>Intelligent issue routing with SLA management</span>
+                    </div>
+                    <div class="feature-item">
+                        <i class="fas fa-chart-bar"></i>
+                        <span>Real-time dashboards and analytics</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Panel - Login Form -->
+        <div class="cc-login-right">
+            <div class="cc-login-form">
+                <h2>Welcome back</h2>
+                <p class="subtitle">Sign in to your account to continue</p>
+
+                <div id="alertContainer"></div>
+
+                <form id="loginForm">
+                    <div class="form-group">
+                        <label for="email">Email or Employee Name</label>
+                        <input type="text" id="email" placeholder="Name or email" required autocomplete="email">
+                    </div>
+                    <div class="form-group">
+                        <label for="password">Password</label>
+                        <input type="password" id="password" placeholder="Enter your password" required autocomplete="current-password">
+                    </div>
+                    <div class="form-check">
+                        <input type="checkbox" id="remember">
+                        <label for="remember">Remember me for 30 days</label>
+                    </div>
+                    <button type="submit" class="cc-btn cc-btn-primary">
+                        <i class="fas fa-arrow-right"></i>
+                        Sign In
+                    </button>
+                </form>
+
+                <div class="form-footer">
+                    <a href="#" onclick="alert('Contact your administrator for password reset')">Forgot your password?</a>
+                </div>
+
+                <div style="margin-top:16px;padding:12px;background:var(--info-50);border-radius:var(--radius-lg);border:1px solid var(--info-200);">
+                    <p style="font-size:0.75rem;color:var(--info-600);margin:0 0 6px;font-weight:600;"><i class="fas fa-info-circle"></i> Demo Mode</p>
+                    <p style="font-size:0.72rem;color:var(--info-800);margin:0;">Enter any employee email from the system (e.g. an email from the Employee CSV). Password can be anything.</p>
+                    <button type="button" class="cc-btn cc-btn-outline" style="margin-top:8px;font-size:0.72rem;padding:4px 10px;" onclick="document.getElementById('email').value='De la Cruz, Anabell';document.getElementById('password').value='demo123';">
+                        <i class="fas fa-bolt"></i> Quick Demo Login
+                    </button>
+                </div>
+
+                <div style="margin-top:40px;padding-top:20px;border-top:1px solid var(--secondary-200);text-align:center;">
+                    <p style="font-size:0.72rem;color:var(--secondary-400);">&copy; 2026 Eaton GFSS &middot; Version 2.0.0</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = window.location.hostname === 'localhost' 
+            ? 'http://localhost:8000/api/v1' : '/api/v1';
+        
+        if (localStorage.getItem('access_token')) {
+            window.location.href = 'dashboard.html';
+        }
+
+        document.getElementById('loginForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            const alertContainer = document.getElementById('alertContainer');
+            alertContainer.innerHTML = '';
+            
+            try {
+                const response = await fetch(`${API_URL}/login`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email, password })
+                });
+                const data = await response.json();
+                
+                if (response.ok && data.success) {
+                    localStorage.setItem('access_token', data.data.tokens.access_token);
+                    localStorage.setItem('refresh_token', data.data.tokens.refresh_token);
+                    localStorage.setItem('user_email', data.data.user.employee_email);
+                    localStorage.setItem('user_name', data.data.user.employee_name);
+                    localStorage.setItem('user_type', data.data.user.user_type || 'User');
+                    localStorage.setItem('user_id', data.data.user.id);
+                    
+                    alertContainer.innerHTML = '<div class="cc-alert cc-alert-success"><i class="fas fa-check-circle"></i> Login successful! Redirecting...</div>';
+                    setTimeout(() => { window.location.href = 'dashboard.html'; }, 800);
+                } else {
+                    const errorMsg = data.error?.message || data.detail || 'Invalid credentials. Please try again.';
+                    alertContainer.innerHTML = '<div class="cc-alert cc-alert-danger"><i class="fas fa-exclamation-circle"></i> ' + errorMsg + '</div>';
+                }
+            } catch (error) {
+                alertContainer.innerHTML = '<div class="cc-alert cc-alert-danger"><i class="fas fa-wifi"></i> Connection error. Please check your network.</div>';
+            }
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,1054 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Update Requests - Controllership Central</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/jquery.dataTables.min.css">
+    <link rel="stylesheet" href="static/css/app.css">
+    <style>
+        /* ── Row Action Dropdown ── */
+        .row-actions { position: relative; display: inline-block; }
+        .row-actions-btn {
+            display: inline-flex; align-items: center; gap: 6px;
+            padding: 5px 12px; font-size: 12px; font-weight: 500;
+            background: #fff; color: var(--gray-700);
+            border: 1px solid var(--gray-300); border-radius: 6px;
+            cursor: pointer; white-space: nowrap; line-height: 1.4;
+            transition: background 0.15s, border-color 0.15s, box-shadow 0.15s;
+        }
+        .row-actions-btn:hover { background: var(--gray-50); border-color: var(--gray-400); box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
+        .row-actions-btn .chevron { font-size: 9px; color: var(--gray-400); transition: transform 0.2s; }
+        .row-actions-btn.open .chevron { transform: rotate(180deg); }
+        .row-actions-menu {
+            display: none; position: absolute; right: 0; top: calc(100% + 4px); z-index: 9999;
+            background: #fff; border: 1px solid var(--gray-200);
+            border-radius: 8px; box-shadow: 0 8px 24px rgba(0,0,0,0.12);
+            min-width: 190px; overflow: hidden;
+        }
+        .row-actions-menu.open { display: block; }
+        .row-actions-menu-item {
+            display: flex; align-items: center; gap: 10px;
+            padding: 9px 14px; font-size: 12.5px; font-weight: 500;
+            color: var(--gray-700); cursor: pointer; border: none;
+            background: transparent; width: 100%; text-align: left;
+            transition: background 0.12s;
+        }
+        .row-actions-menu-item:hover { background: var(--gray-50); }
+        .row-actions-menu-item i { width: 14px; text-align: center; font-size: 12px; }
+        .row-actions-menu-item.item-view i { color: #3b82f6; }
+        .row-actions-menu-item.item-assign i { color: #f59e0b; }
+        .row-actions-menu-item.item-implement i { color: #10b981; }
+        .row-actions-menu-item.item-approve i { color: #10b981; }
+        .row-actions-menu-item.item-reject i { color: #ef4444; }
+        .row-actions-menu-item.item-implement.disabled { opacity: 0.45; cursor: not-allowed; pointer-events: none; }
+        .row-actions-menu-item.item-implement.disabled:hover { background: transparent; }
+        .row-actions-divider { height: 1px; background: var(--gray-100); margin: 3px 0; }
+        .row-actions-menu-item .lock-icon { margin-left: auto; font-size: 10px; color: var(--gray-400); }
+        .filter-bar { display: flex; gap: 12px; margin-bottom: 16px; flex-wrap: wrap; align-items: center; }
+        .filter-bar select { padding: 6px 12px; border-radius: 6px; border: 1px solid var(--gray-300); font-size: 13px; }
+        .filter-bar label { font-weight: 500; font-size: 13px; color: var(--gray-600); }
+        .detail-row { background: var(--gray-50); padding: 16px; border-radius: 8px; margin: 8px 0; }
+        .detail-row h5 { margin: 0 0 8px 0; color: var(--gray-700); font-size: 13px; }
+        .detail-row p { margin: 4px 0; font-size: 13px; color: var(--gray-600); }
+        .modal-lg { max-width: 700px; }
+        .form-group label { font-weight: 500; margin-bottom: 6px; display: block; }
+        .form-group textarea, .form-group select { width: 100%; padding: 10px; border: 1px solid var(--gray-300); border-radius: 6px; font-size: 14px; }
+        .form-group textarea { min-height: 100px; resize: vertical; }
+        .linked-issue-badge { background: var(--warning-100); color: var(--warning-700); padding: 2px 8px; border-radius: 4px; font-size: 11px; display: inline-block; margin-top: 4px; }
+        .fields-list { display: flex; gap: 4px; flex-wrap: wrap; }
+        .fields-list span { background: var(--gray-100); padding: 2px 6px; border-radius: 4px; font-size: 11px; }
+        .request-info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+        .request-info-grid .info-item { padding: 8px 0; border-bottom: 1px solid var(--gray-100); }
+        .request-info-grid .info-item label { font-size: 11px; color: var(--gray-500); text-transform: uppercase; letter-spacing: 0.5px; }
+        .request-info-grid .info-item span { font-size: 14px; color: var(--gray-800); display: block; margin-top: 2px; }
+    </style>
+</head>
+<body>
+    <!-- Sidebar -->
+    <aside class="cc-sidebar">
+        <div class="cc-sidebar-brand">
+            <h2><span class="brand-icon"><i class="fas fa-chart-line"></i></span> Controllership Central</h2>
+            <p>GFSS Operations</p>
+        </div>
+        <nav class="cc-sidebar-nav">
+            <div class="nav-section">
+                <span class="nav-section-label">Overview</span>
+                <a href="dashboard.html"><i class="fas fa-grid-2"></i> Dashboard</a>
+            </div>
+            <div class="nav-section">
+                <span class="nav-section-label">Activities</span>
+                <a href="activities.html"><i class="fas fa-tasks"></i> Activities</a>
+                <a href="master-data.html"><i class="fas fa-database"></i> Master Data</a>
+            </div>
+            <div class="nav-section">
+                <span class="nav-section-label">Work Transitions</span>
+                <a href="work-transitions.html"><i class="fas fa-right-left"></i> Work Transitions</a>
+                <a href="issues.html" class="nav-sub-item"><i class="fas fa-circle-exclamation"></i> Work Transition Issue Log</a>
+            </div>
+            <div class="nav-section">
+                <span class="nav-section-label">Operations</span>
+                <a href="mec.html"><i class="fas fa-calendar-check"></i> Month End Checklist</a>
+                <a href="requests.html" class="active"><i class="fas fa-file-pen"></i> Update Requests</a>
+            </div>
+            <div class="nav-section">
+                <span class="nav-section-label">Insights</span>
+                <a href="reports.html"><i class="fas fa-chart-column"></i> Reports</a>
+            </div>
+            <div class="nav-section">
+                <span class="nav-section-label">Administration</span>
+                <a href="admin.html"><i class="fas fa-gear"></i> Admin Operations</a>
+            </div>
+        </nav>
+        <div class="cc-sidebar-user">
+            <div class="user-avatar" id="sidebar-avatar">A</div>
+            <div class="user-info">
+                <span class="user-name" id="sidebar-name">Loading...</span>
+                <span class="user-email" id="sidebar-email">user@eaton.com</span>
+            </div>
+        </div>
+        <div class="cc-sidebar-footer">
+            <a href="#" id="logout-btn"><i class="fas fa-arrow-right-from-bracket"></i> Sign Out</a>
+        </div>
+    </aside>
+
+    <div class="cc-main">
+        <header class="cc-header">
+            <div class="cc-header-title">
+                <h1><i class="fas fa-file-pen"></i> Record Update Requests</h1>
+            </div>
+            <div class="cc-header-user">
+                <div class="user-meta" style="text-align:right;">
+                    <span class="user-name" id="user-name">Loading...</span>
+                    <span class="user-email" id="user-email">user@eaton.com</span>
+                </div>
+                <div class="user-avatar" id="user-avatar">A</div>
+            </div>
+        </header>
+
+        <main class="cc-content fade-in">
+            <!-- Request Type Summary Cards -->
+            <div style="display:grid;grid-template-columns:repeat(3,1fr) repeat(3,1fr);gap:14px;margin-bottom:24px;">
+                <div class="stat-card" style="cursor:pointer;" onclick="loadCategory('cr')">
+                    <div>
+                        <div class="stat-label">Activities</div>
+                        <div class="stat-value" id="cr-count">-</div>
+                    </div>
+                    <div class="stat-icon indigo"><i class="fas fa-database"></i></div>
+                </div>
+                <div class="stat-card" style="cursor:pointer;" onclick="loadCategory('wt')">
+                    <div>
+                        <div class="stat-label">Work Transitions</div>
+                        <div class="stat-value" id="wt-count">-</div>
+                    </div>
+                    <div class="stat-icon amber"><i class="fas fa-right-left"></i></div>
+                </div>
+                <div class="stat-card" style="cursor:pointer;" onclick="loadCategory('employee')">
+                    <div>
+                        <div class="stat-label">Employees</div>
+                        <div class="stat-value" id="emp-count">-</div>
+                    </div>
+                    <div class="stat-icon emerald"><i class="fas fa-users"></i></div>
+                </div>
+                <div class="stat-card" style="cursor:pointer;" onclick="loadCategory('site')">
+                    <div>
+                        <div class="stat-label">Sites</div>
+                        <div class="stat-value" id="site-count">-</div>
+                    </div>
+                    <div class="stat-icon red"><i class="fas fa-building"></i></div>
+                </div>
+                <div class="stat-card" style="cursor:pointer;" onclick="loadCategory('project')">
+                    <div>
+                        <div class="stat-label">Projects</div>
+                        <div class="stat-value" id="proj-count">-</div>
+                    </div>
+                    <div class="stat-icon violet"><i class="fas fa-project-diagram"></i></div>
+                </div>
+                <div class="stat-card" style="cursor:pointer;" onclick="loadCategory('control')">
+                    <div>
+                        <div class="stat-label">Controls</div>
+                        <div class="stat-value" id="ctrl-count">-</div>
+                    </div>
+                    <div class="stat-icon pink"><i class="fas fa-shield-halved"></i></div>
+                </div>
+            </div>
+
+            <!-- Filters -->
+            <div class="cc-card" style="margin-bottom: 16px;">
+                <div class="cc-card-body" style="padding: 16px 20px;">
+                    <div class="filter-bar">
+                        <div>
+                            <label>Status:</label>
+                            <select id="filter-status">
+                                <option value="">All Statuses</option>
+                                <option value="Pending">Pending</option>
+                                <option value="Under Review">Under Review</option>
+                                <option value="Approved">Approved</option>
+                                <option value="Rejected">Rejected</option>
+                                <option value="Implemented">Implemented</option>
+                                <option value="Cancelled">Cancelled</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label>Priority:</label>
+                            <select id="filter-priority">
+                                <option value="">All Priorities</option>
+                                <option value="Urgent">Urgent</option>
+                                <option value="High">High</option>
+                                <option value="Normal">Normal</option>
+                                <option value="Low">Low</option>
+                            </select>
+                        </div>
+                        <button class="cc-btn cc-btn-primary cc-btn-sm" onclick="applyFilters()">
+                            <i class="fas fa-filter"></i> Apply Filters
+                        </button>
+                        <button class="cc-btn cc-btn-secondary cc-btn-sm" onclick="clearFilters()">
+                            <i class="fas fa-times"></i> Clear
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Table -->
+            <div class="cc-card">
+                <div class="cc-card-header">
+                    <h3><i class="fas fa-list" style="color:var(--primary-500);"></i> <span id="table-title">Update Requests</span></h3>
+                    <button class="cc-btn cc-btn-success cc-btn-sm" id="export-excel">
+                        <i class="fas fa-file-excel"></i> Export
+                    </button>
+                </div>
+                <div class="cc-card-body" style="padding:0 20px 20px;">
+                    <table id="requests-table" class="display" style="width:100%;">
+                        <thead>
+                            <tr>
+                                <th>Request #</th>
+                                <th>Type</th>
+                                <th>Fields / Reason</th>
+                                <th>Requested By</th>
+                                <th>Status</th>
+                                <th>Priority</th>
+                                <th>Resolution Owner</th>
+                                <th>Date</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Action Modal -->
+    <div class="cc-modal-overlay" id="action-modal">
+        <div class="cc-modal modal-lg">
+            <div class="cc-modal-header">
+                <h3><i class="fas fa-tasks"></i> <span id="modal-title">Process Request</span></h3>
+                <button class="cc-modal-close">&times;</button>
+            </div>
+            <div class="cc-modal-body">
+                <input type="hidden" id="action-request-id">
+                <input type="hidden" id="action-type">
+                
+                <!-- Request Details Section -->
+                <div class="detail-row" id="request-details">
+                    <h5><i class="fas fa-info-circle"></i> Request Details</h5>
+                    <div class="request-info-grid">
+                        <div class="info-item">
+                            <label>Request Number</label>
+                            <span id="detail-request-number">-</span>
+                        </div>
+                        <div class="info-item">
+                            <label>Request Type</label>
+                            <span id="detail-request-type">-</span>
+                        </div>
+                        <div class="info-item">
+                            <label>Requested By</label>
+                            <span id="detail-requested-by">-</span>
+                        </div>
+                        <div class="info-item" id="detail-fields-container">
+                            <label>Fields to Update</label>
+                            <span id="detail-fields">-</span>
+                        </div>
+                        <div class="info-item" style="grid-column: 1 / -1;">
+                            <label>Reason for Change</label>
+                            <span id="detail-reason" style="white-space: pre-wrap;">-</span>
+                        </div>
+                        <div class="info-item" id="detail-current-container">
+                            <label>Current Value</label>
+                            <span id="detail-current">-</span>
+                        </div>
+                        <div class="info-item" id="detail-expected-container">
+                            <label>Expected Value</label>
+                            <span id="detail-expected">-</span>
+                        </div>
+                        <div class="info-item" id="detail-file-container">
+                            <label>Uploaded File</label>
+                            <span id="detail-file">-</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Activity Reference Section -->
+                <div class="detail-row" id="activity-reference-section" style="background: #e0e7ff;">
+                    <h5><i class="fas fa-link"></i> Activity Reference (for Mapping)</h5>
+                    <div class="request-info-grid">
+                        <div class="info-item" id="detail-activity-name-container" style="grid-column: 1 / -1;">
+                            <label>Activity Name</label>
+                            <span id="detail-activity-name" style="font-weight: 600; color: #4338ca;">-</span>
+                        </div>
+                        <div class="info-item">
+                            <label>Activity ID</label>
+                            <span id="detail-activity-id" style="font-family: monospace;">-</span>
+                        </div>
+                        <div class="info-item">
+                            <label>Line Number</label>
+                            <span id="detail-line-number" style="font-family: monospace; font-weight: 600;">-</span>
+                        </div>
+                        <div class="info-item">
+                            <label>Site Code</label>
+                            <span id="detail-site-code" style="font-family: monospace;">-</span>
+                        </div>
+                        <div class="info-item">
+                            <label>Site Name</label>
+                            <span id="detail-site-name">-</span>
+                        </div>
+                        <div class="info-item">
+                            <label>Employee ID</label>
+                            <span id="detail-employee-id" style="font-family: monospace;">-</span>
+                        </div>
+                        <div class="info-item">
+                            <label>Owner</label>
+                            <span id="detail-first-owner">-</span>
+                        </div>
+                        <div class="info-item">
+                            <label>Control ID</label>
+                            <span id="detail-control-id" style="font-family: monospace;">-</span>
+                        </div>
+                        <div class="info-item">
+                            <label>Region / Segment</label>
+                            <span id="detail-region-segment">-</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Resolution Owner Assignment (shown only for assign action) -->
+                <div class="form-group" id="resolution-owner-group" style="display: none;">
+                    <label for="resolution-owner">Assign Resolution Owner <span class="required">*</span></label>
+                    <select id="resolution-owner" required>
+                        <option value="">-- Select Employee --</option>
+                    </select>
+                </div>
+
+                <!-- Comments -->
+                <div class="form-group">
+                    <label for="action-comments">Comments</label>
+                    <textarea id="action-comments" placeholder="Enter any comments or notes about this action..."></textarea>
+                </div>
+            </div>
+            <div class="cc-modal-footer">
+                <button type="button" class="cc-btn cc-btn-secondary" onclick="closeActionModal()">Cancel</button>
+                <button type="button" class="cc-btn cc-btn-primary" id="submit-action-btn" onclick="submitAction()">
+                    <i class="fas fa-check"></i> Confirm
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- View Details Modal -->
+    <div class="cc-modal-overlay" id="view-modal">
+        <div class="cc-modal modal-lg">
+            <div class="cc-modal-header">
+                <h3><i class="fas fa-eye"></i> Request Details</h3>
+                <button class="cc-modal-close">&times;</button>
+            </div>
+            <div class="cc-modal-body" id="view-modal-content">
+                <!-- Populated dynamically -->
+            </div>
+            <div class="cc-modal-footer">
+                <button type="button" class="cc-btn cc-btn-secondary" onclick="closeViewModal()">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://code.jquery.com/jquery-3.7.0.min.js"></script>
+    <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="static/js/api.js"></script>
+    <script src="static/js/utils.js"></script>
+
+    <script>
+        let requestsTable;
+        let currentCategory = 'cr';
+        let currentData = [];
+        let employees = [];
+
+        // ── Dropdown action menu helpers ──
+        function toggleMenu(id, event) {
+            event.stopPropagation();
+            const menu = document.getElementById('ram-' + id);
+            const btn  = event.currentTarget;
+            const wasOpen = menu.classList.contains('open');
+            closeAllMenus();
+            if (!wasOpen) {
+                menu.classList.add('open');
+                btn.classList.add('open');
+            }
+        }
+        function closeAllMenus() {
+            document.querySelectorAll('.row-actions-menu.open').forEach(m => m.classList.remove('open'));
+            document.querySelectorAll('.row-actions-btn.open').forEach(b => b.classList.remove('open'));
+        }
+        document.addEventListener('click', closeAllMenus);
+
+        function initTable() {
+            requestsTable = $('#requests-table').DataTable(getDataTableConfig({
+                columns: [
+                    { 
+                        data: 'request_number', 
+                        defaultContent: '-',
+                        render: function(data, type, row) {
+                            try {
+                                let html = `<strong>${data || '-'}</strong>`;
+                                if (row && row.linked_issue_number) {
+                                    html += `<br><span class="linked-issue-badge"><i class="fas fa-link"></i> ${row.linked_issue_number}</span>`;
+                                }
+                                return html;
+                            } catch (e) {
+                                console.error('Render error col 0:', e);
+                                return '-';
+                            }
+                        }
+                    },
+                    { 
+                        data: 'request_type', 
+                        defaultContent: '-',
+                        render: function(data) {
+                            return `<span class="cc-badge cc-badge-info">${data || '-'}</span>`;
+                        }
+                    },
+                    { 
+                        data: 'reason_for_change', 
+                        defaultContent: '-',
+                        render: function(data, type, row) {
+                            try {
+                                let html = '';
+                                if (row && row.fields_to_update && Array.isArray(row.fields_to_update) && row.fields_to_update.length > 0) {
+                                    html += '<div class="fields-list">';
+                                    row.fields_to_update.slice(0, 3).forEach(function(f) {
+                                        html += `<span>${f || ''}</span>`;
+                                    });
+                                    if (row.fields_to_update.length > 3) {
+                                        html += `<span>+${row.fields_to_update.length - 3} more</span>`;
+                                    }
+                                    html += '</div>';
+                                }
+                                html += `<div style="margin-top:4px;font-size:12px;color:var(--gray-600);">${truncateText(data, 50)}</div>`;
+                                return html;
+                            } catch (e) {
+                                console.error('Render error col 2:', e);
+                                return '-';
+                            }
+                        }
+                    },
+                    { 
+                        data: 'requested_by', 
+                        defaultContent: '-',
+                        render: function(data, type, row) {
+                            try {
+                                let html = data || '-';
+                                if (row && row.requested_by_email) {
+                                    html += `<br><span style="font-size:11px;color:var(--gray-500);">${row.requested_by_email}</span>`;
+                                }
+                                return html;
+                            } catch (e) {
+                                console.error('Render error col 3:', e);
+                                return '-';
+                            }
+                        }
+                    },
+                    { 
+                        data: 'status', 
+                        defaultContent: '-',
+                        render: function(data) {
+                            return getStatusBadge(data);
+                        }
+                    },
+                    { 
+                        data: 'priority', 
+                        defaultContent: 'Normal', 
+                        render: function(data) {
+                            const colors = { 'Urgent': 'cc-badge-danger', 'High': 'cc-badge-warning', 'Normal': 'cc-badge-info', 'Low': 'cc-badge-neutral' };
+                            return `<span class="cc-badge ${colors[data] || 'cc-badge-neutral'}">${data || 'Normal'}</span>`;
+                        }
+                    },
+                    {
+                        data: 'resolution_owner',
+                        defaultContent: '',
+                        render: function(data) {
+                            if (data) {
+                                return `<span style="display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--gray-700);"><i class="fas fa-user-check" style="color:var(--success-600);font-size:11px;"></i> ${data}</span>`;
+                            }
+                            return `<span style="font-size:11px;color:var(--gray-400);font-style:italic;">Unassigned</span>`;
+                        }
+                    },
+                    { 
+                        data: 'request_date', 
+                        defaultContent: '-',
+                        render: function(data) {
+                            return formatDate(data);
+                        }
+                    },
+                    { 
+                        data: null,
+                        defaultContent: '',
+                        orderable: false,
+                        render: function(data, type, row) {
+                            try {
+                                if (!row) return '';
+                                const status = row.status || 'Pending';
+                                const hasResolutionOwner = !!(row.resolution_owner || row.resolution_owner_name || row.resolution_owner_id);
+                                const isImplemented = status === 'Implemented';
+                                const isClosed = status === 'Cancelled' || status === 'Rejected' || status === 'Closed';
+                                const isPending = status === 'Pending' || status === 'Under Review';
+                                const isApproved = status === 'Approved';
+                                const id = row.id;
+
+                                let approveItem = '';
+                                let rejectItem = '';
+                                if (isPending) {
+                                    approveItem = `<button class="row-actions-menu-item item-approve" onclick="closeAllMenus();openActionModal(${id},'approve')"><i class="fas fa-check-circle"></i> Approve</button>`;
+                                    rejectItem = `<button class="row-actions-menu-item item-reject" onclick="closeAllMenus();openActionModal(${id},'reject')"><i class="fas fa-times-circle"></i> Reject</button>`;
+                                }
+
+                                let implementItem = '';
+                                if (isApproved && !isImplemented && !isClosed) {
+                                    implementItem = `<button class="row-actions-menu-item item-implement" onclick="closeAllMenus();openActionModal(${id},'implement')"><i class="fas fa-check-double"></i> Mark as Implemented</button>`;
+                                }
+
+                                let assignItem = '';
+                                if (!isImplemented && !isClosed) {
+                                    assignItem = `<button class="row-actions-menu-item item-assign" onclick="closeAllMenus();openActionModal(${id},'assign_resolution_owner')"><i class="fas fa-user-plus"></i> Assign Resolution Owner</button>`;
+                                }
+
+                                return `
+                                    <div class="row-actions" id="ra-${id}">
+                                        <button class="row-actions-btn" onclick="toggleMenu(${id},event)">
+                                            <i class="fas fa-ellipsis-h" style="font-size:13px;color:var(--gray-500);"></i> Actions <i class="fas fa-chevron-down chevron"></i>
+                                        </button>
+                                        <div class="row-actions-menu" id="ram-${id}">
+                                            <button class="row-actions-menu-item item-view" onclick="closeAllMenus();viewRequest(${id})"><i class="fas fa-eye"></i> View Details</button>
+                                            ${approveItem ? '<div class="row-actions-divider"></div>' : ''}
+                                            ${approveItem || ''}
+                                            ${rejectItem || ''}
+                                            ${assignItem ? '<div class="row-actions-divider"></div>' : ''}
+                                            ${assignItem || ''}
+                                            ${implementItem ? '<div class="row-actions-divider"></div>' : ''}
+                                            ${implementItem || ''}
+                                        </div>
+                                    </div>`;
+                            } catch (e) {
+                                console.error('Render error col 7:', e);
+                                return '';
+                            }
+                        }
+                    }
+                ]
+            }));
+            console.log('DataTable initialized:', requestsTable);
+        }
+
+        const categoryLabels = {
+            cr: 'Central Repository Update Requests',
+            wt: 'Work Transition Update Requests',
+            employee: 'Employee Update Requests',
+            site: 'Site Update Requests',
+            project: 'Project Update Requests',
+            control: 'Control Update Requests'
+        };
+
+        async function loadCategory(category) {
+            currentCategory = category;
+            document.getElementById('table-title').textContent = categoryLabels[category] || 'Update Requests';
+            document.querySelectorAll('.stat-card').forEach((card, index) => {
+                const cats = ['cr', 'wt', 'employee', 'site', 'project', 'control'];
+                card.style.outline = cats[index] === category ? '2px solid var(--primary-500)' : 'none';
+            });
+            await loadRequests();
+        }
+
+        async function loadRequests() {
+            try {
+                showLoader();
+                const status = document.getElementById('filter-status').value;
+                const priority = document.getElementById('filter-priority').value;
+                
+                let response;
+                if (currentCategory === 'cr') {
+                    response = await api.getActivityIssues({ 
+                        page: 1, page_size: 500,
+                        status: status || undefined,
+                        priority: priority || undefined
+                    });
+                } else {
+                    response = await api.getUpdateRequests(currentCategory, { page: 1, page_size: 500, status: status || undefined });
+                }
+                
+                console.log('=== LOAD REQUESTS DEBUG ===');
+                console.log('Full API Response:', JSON.stringify(response).substring(0, 500));
+                console.log('response.success:', response?.success);
+                console.log('response.data exists:', !!response?.data);
+                console.log('response.data.items exists:', !!response?.data?.items);
+                console.log('response.data.items is array:', Array.isArray(response?.data?.items));
+                console.log('Items count:', response?.data?.items?.length);
+                
+                let data = [];
+                if (response && response.success && response.data && response.data.items) {
+                    data = response.data.items;
+                }
+                currentData = data;
+                
+                console.log('Data array length:', data.length);
+                if (data.length > 0) {
+                    console.log('First item keys:', Object.keys(data[0]));
+                    console.log('First item:', JSON.stringify(data[0]).substring(0, 300));
+                }
+
+                // Clear table
+                requestsTable.clear();
+                console.log('Table cleared');
+                
+                // Add data row by row to catch specific errors
+                if (data.length > 0) {
+                    let addedCount = 0;
+                    for (let i = 0; i < data.length; i++) {
+                        try {
+                            requestsTable.row.add(data[i]);
+                            addedCount++;
+                        } catch (rowError) {
+                            console.error(`Error adding row ${i}:`, rowError);
+                            console.log('Problematic row data:', JSON.stringify(data[i]));
+                        }
+                    }
+                    console.log(`Added ${addedCount} of ${data.length} rows`);
+                }
+                
+                // Draw table
+                requestsTable.draw();
+                console.log('Table drawn');
+                console.log('=== END DEBUG ===');
+            } catch (error) {
+                console.error('Load requests error:', error);
+                console.error('Error stack:', error.stack);
+                showToast('Failed to load requests: ' + (error.message || 'Unknown error'), 'error');
+            } finally {
+                hideLoader();
+            }
+        }
+
+        async function loadCounts() {
+            const categories = ['cr', 'wt', 'employee', 'site', 'project', 'control'];
+            const ids = ['cr-count', 'wt-count', 'emp-count', 'site-count', 'proj-count', 'ctrl-count'];
+            
+            for (let i = 0; i < categories.length; i++) {
+                try {
+                    let response;
+                    if (categories[i] === 'cr') {
+                        response = await api.getActivityIssues({ page: 1, page_size: 1 });
+                    } else {
+                        response = await api.getUpdateRequests(categories[i], { page: 1, page_size: 1 });
+                    }
+                    if (response.success && response.data) {
+                        document.getElementById(ids[i]).textContent = (response.data.total || 0).toLocaleString();
+                    }
+                } catch (e) {
+                    document.getElementById(ids[i]).textContent = '0';
+                }
+            }
+        }
+
+        async function loadEmployees() {
+            try {
+                const response = await api.getEmployees({ page: 1, page_size: 500 });
+                if (response.success && response.data) {
+                    employees = response.data.items || [];
+                    populateEmployeeDropdown();
+                }
+            } catch (e) {
+                console.error('Failed to load employees:', e);
+            }
+        }
+
+        function populateEmployeeDropdown() {
+            const select = document.getElementById('resolution-owner');
+            select.innerHTML = '<option value="">-- Select Employee --</option>';
+            employees.forEach(emp => {
+                const name = `${emp.first_name || ''} ${emp.last_name || ''}`.trim() || emp.email;
+                select.innerHTML += `<option value="${emp.id}" data-name="${name}">${name} (${emp.email || 'No email'})</option>`;
+            });
+        }
+
+        function applyFilters() { loadRequests(); }
+        function clearFilters() {
+            document.getElementById('filter-status').value = '';
+            document.getElementById('filter-priority').value = '';
+            loadRequests();
+        }
+
+        function openActionModal(requestId, action) {
+            const row = currentData.find(r => r.id === requestId);
+            if (!row) { showToast('Request not found', 'error'); return; }
+
+            // Guard: only allow permitted actions
+            if (!['implement', 'assign_resolution_owner', 'approve', 'reject'].includes(action)) {
+                showToast('Action not permitted', 'error'); return;
+            }
+
+            // Guard: Mark as Implemented requires Approved status
+            if (action === 'implement') {
+                if (row.status !== 'Approved') {
+                    showToast('Request must be Approved before marking as Implemented.', 'warning');
+                    return;
+                }
+            }
+            
+            document.getElementById('action-request-id').value = requestId;
+            document.getElementById('action-type').value = action;
+            document.getElementById('action-comments').value = '';
+            
+            const titles = { 'implement': 'Mark as Implemented', 'assign_resolution_owner': 'Assign Resolution Owner', 'approve': 'Approve Request', 'reject': 'Reject Request' };
+            document.getElementById('modal-title').textContent = titles[action] || 'Process Request';
+            
+            const btn = document.getElementById('submit-action-btn');
+            btn.className = 'cc-btn';
+            if (action === 'approve') {
+                btn.classList.add('cc-btn-success');
+                btn.innerHTML = '<i class="fas fa-check-circle"></i> Approve Request';
+            } else if (action === 'reject') {
+                btn.classList.add('cc-btn-danger');
+                btn.innerHTML = '<i class="fas fa-times-circle"></i> Reject Request';
+            } else if (action === 'implement') {
+                btn.classList.add('cc-btn-success');
+                btn.innerHTML = '<i class="fas fa-check-double"></i> Mark as Implemented';
+            } else if (action === 'assign_resolution_owner') {
+                btn.classList.add('cc-btn-warning');
+                btn.innerHTML = '<i class="fas fa-user-plus"></i> Assign Owner';
+            }
+            
+            // Request details
+            document.getElementById('detail-request-number').textContent = row.request_number || '-';
+            document.getElementById('detail-request-type').textContent = row.request_type || '-';
+            document.getElementById('detail-requested-by').textContent = `${row.requested_by || '-'} (${row.requested_by_email || 'No email'})`;
+            document.getElementById('detail-reason').textContent = row.reason_for_change || '-';
+            
+            // Activity reference fields (primary keys for mapping)
+            document.getElementById('detail-activity-name').textContent = row.activity_name || row.activity_type || '-';
+            document.getElementById('detail-activity-id').textContent = row.activity_id || '-';
+            document.getElementById('detail-line-number').textContent = row.line_number || '-';
+            document.getElementById('detail-site-code').textContent = row.site_code || '-';
+            document.getElementById('detail-site-name').textContent = row.site_name || '-';
+            document.getElementById('detail-employee-id').textContent = row.employee_id || '-';
+            document.getElementById('detail-first-owner').textContent = row.first_owner || '-';
+            document.getElementById('detail-control-id').textContent = row.control_id || '-';
+            document.getElementById('detail-region-segment').textContent = `${row.region || '-'} / ${row.segment || '-'}`;
+            
+            const fieldsContainer = document.getElementById('detail-fields-container');
+            if (row.fields_to_update && row.fields_to_update.length > 0) {
+                document.getElementById('detail-fields').innerHTML = row.fields_to_update.map(f => `<span class="cc-badge cc-badge-neutral">${f}</span>`).join(' ');
+                fieldsContainer.style.display = 'block';
+            } else { fieldsContainer.style.display = 'none'; }
+            
+            const currentContainer = document.getElementById('detail-current-container');
+            const expectedContainer = document.getElementById('detail-expected-container');
+            if (row.current_value) { document.getElementById('detail-current').textContent = row.current_value; currentContainer.style.display = 'block'; } else { currentContainer.style.display = 'none'; }
+            if (row.expected_value) { document.getElementById('detail-expected').textContent = row.expected_value; expectedContainer.style.display = 'block'; } else { expectedContainer.style.display = 'none'; }
+            
+            const fileContainer = document.getElementById('detail-file-container');
+            if (row.uploaded_file_path) {
+                document.getElementById('detail-file').innerHTML = `<a href="/api/v1/admin/uploads/${encodeURIComponent(row.uploaded_file_path)}" target="_blank" class="cc-link"><i class="fas fa-file"></i> Download</a>`;
+                fileContainer.style.display = 'block';
+            } else { fileContainer.style.display = 'none'; }
+            
+            document.getElementById('resolution-owner-group').style.display = action === 'assign_resolution_owner' ? 'block' : 'none';
+            document.getElementById('action-modal').classList.add('active');
+        }
+
+        function closeActionModal() { document.getElementById('action-modal').classList.remove('active'); }
+
+        async function submitAction() {
+            const requestId = document.getElementById('action-request-id').value;
+            const action = document.getElementById('action-type').value;
+            const comments = document.getElementById('action-comments').value;
+            const resolutionOwnerSelect = document.getElementById('resolution-owner');
+            const resolutionOwnerId = resolutionOwnerSelect.value;
+            const resolutionOwnerName = resolutionOwnerSelect.options[resolutionOwnerSelect.selectedIndex]?.getAttribute('data-name') || '';
+            
+            if (action === 'assign_resolution_owner' && !resolutionOwnerId) { showToast('Please select a resolution owner', 'error'); return; }
+            
+            try {
+                showLoader();
+                const formData = new FormData();
+                formData.append('action', action);
+                formData.append('comments', comments);
+                if (resolutionOwnerId) { formData.append('resolution_owner_id', resolutionOwnerId); formData.append('resolution_owner_name', resolutionOwnerName); }
+                
+                // Use appropriate API based on category
+                let response;
+                if (currentCategory === 'cr') {
+                    // Central Repository uses the activity-issues endpoint
+                    response = await api.processActivityIssue(requestId, formData);
+                } else {
+                    // All other categories use the unified update-requests endpoint
+                    response = await api.processUpdateRequest(currentCategory, requestId, formData);
+                }
+                
+                if (response.success) {
+                    showToast(`Request ${action}d successfully`, 'success');
+                    closeActionModal();
+                    await loadRequests();
+                    await loadCounts();
+                } else { throw new Error(response.message || 'Action failed'); }
+            } catch (error) {
+                console.error('Action error:', error);
+                showToast('Failed to process request: ' + (error.message || 'Unknown error'), 'error');
+            } finally { hideLoader(); }
+        }
+
+        async function viewRequest(requestId) {
+            try {
+                showLoader();
+
+                if (currentCategory === 'cr') {
+                    // Central Repository uses the activity-issues endpoint
+                    const response = await api.getActivityIssue(requestId);
+                    if (response.success && response.data) {
+                        const data = response.data;
+                        const req = data.request;
+                        const issue = data.linked_issue;
+                        const activity = data.activity;
+                        const rc = req.requested_changes || {};
+                        
+                        let html = `<div class="request-info-grid">
+                            <div class="info-item"><label>Request Number</label><span>${req.request_number || '-'}</span></div>
+                            <div class="info-item"><label>Status</label><span>${getStatusBadge(req.status)}</span></div>
+                            <div class="info-item"><label>Request Type</label><span>${req.request_type || '-'}</span></div>
+                            <div class="info-item"><label>Priority</label><span>${req.priority || 'Normal'}</span></div>
+                            <div class="info-item"><label>Requested By</label><span>${req.requested_by || '-'}<br><small>${req.requested_by_email || ''}</small></span></div>
+                            <div class="info-item"><label>Request Date</label><span>${formatDate(req.request_date)}</span></div>
+                            <div class="info-item" style="grid-column: 1 / -1;"><label>Reason for Change</label><span style="white-space: pre-wrap;">${req.reason_for_change || '-'}</span></div>`;
+                        
+                        if (rc.fields_to_update && rc.fields_to_update.length > 0) html += `<div class="info-item"><label>Fields to Update</label><span>${rc.fields_to_update.map(f => `<span class="cc-badge cc-badge-neutral">${f}</span>`).join(' ')}</span></div>`;
+                        if (rc.current_value) html += `<div class="info-item"><label>Current Value</label><span>${rc.current_value}</span></div>`;
+                        if (rc.expected_value) html += `<div class="info-item"><label>Expected Value</label><span>${rc.expected_value}</span></div>`;
+                        if (req.approved_by) html += `<div class="info-item"><label>Approved By</label><span>${req.approved_by}<br><small>${formatDate(req.approved_at)}</small></span></div>`;
+                        if (req.approval_comments) html += `<div class="info-item"><label>Approval Comments</label><span>${req.approval_comments}</span></div>`;
+                        if (req.implemented_by) html += `<div class="info-item"><label>Implemented By</label><span>${req.implemented_by}<br><small>${formatDate(req.implemented_at)}</small></span></div>`;
+                        if (req.uploaded_file_path) html += `<div class="info-item"><label>Uploaded File</label><span><a href="/api/v1/admin/uploads/${encodeURIComponent(req.uploaded_file_path)}" target="_blank" class="cc-link"><i class="fas fa-file"></i> Download</a></span></div>`;
+                        html += '</div>';
+                        
+                        // Activity Reference Keys Section
+                        if (rc.activity_name || rc.line_number || rc.activity_id) {
+                            html += `<div class="detail-row" style="margin-top: 16px; background: #e0e7ff;"><h5><i class="fas fa-key"></i> Activity Reference Keys (for Mapping)</h5><div class="request-info-grid">
+                                ${rc.activity_name ? `<div class="info-item" style="grid-column: 1 / -1;"><label>Activity Name</label><span style="font-weight: 600; color: #4338ca;">${rc.activity_name}</span></div>` : ''}
+                                <div class="info-item"><label>Activity ID</label><span style="font-family: monospace;">${rc.activity_id || '-'}</span></div>
+                                <div class="info-item"><label>Line Number</label><span style="font-family: monospace; font-weight: 600;">${rc.line_number || '-'}</span></div>
+                                <div class="info-item"><label>Site Code</label><span style="font-family: monospace;">${rc.site_code || '-'}</span></div>
+                                <div class="info-item"><label>Site Name</label><span>${rc.site_name || '-'}</span></div>
+                                <div class="info-item"><label>Employee ID</label><span style="font-family: monospace;">${rc.employee_id || '-'}</span></div>
+                                <div class="info-item"><label>Owner</label><span>${rc.first_owner || '-'}</span></div>
+                                <div class="info-item"><label>Control ID</label><span style="font-family: monospace;">${rc.control_id || '-'}</span></div>
+                                <div class="info-item"><label>CRM ID</label><span style="font-family: monospace;">${rc.crm_id || '-'}</span></div>
+                                <div class="info-item"><label>Region / Segment</label><span>${rc.region || '-'} / ${rc.segment || '-'}</span></div>
+                            </div></div>`;
+                        }
+                        
+                        if (issue) {
+                            html += `<div class="detail-row" style="margin-top: 16px;"><h5><i class="fas fa-link"></i> Linked Issue</h5><div class="request-info-grid">
+                                <div class="info-item"><label>Issue Number</label><span>${issue.issue_number}</span></div>
+                                <div class="info-item"><label>Issue Status</label><span>${getStatusBadge(issue.status)}</span></div>
+                                ${issue.resolution_owner ? `<div class="info-item"><label>Resolution Owner</label><span>${issue.resolution_owner}</span></div>` : ''}
+                                ${issue.resolution_owner_comments ? `<div class="info-item"><label>Resolution Comments</label><span>${issue.resolution_owner_comments}</span></div>` : ''}
+                            </div></div>`;
+                        }
+                        
+                        if (activity) {
+                            html += `<div class="detail-row" style="margin-top: 16px;"><h5><i class="fas fa-tasks"></i> Related Activity (Live Data)</h5><div class="request-info-grid">
+                                <div class="info-item"><label>Line Number</label><span style="font-family: monospace;">${activity.line_number || '-'}</span></div>
+                                <div class="info-item"><label>Site</label><span>${activity.site_name || '-'}</span></div>
+                                <div class="info-item" style="grid-column: 1 / -1;"><label>Activity Description</label><span>${activity.activity_description || '-'}</span></div>
+                                <div class="info-item"><label>First Owner</label><span>${activity.first_owner || '-'}</span></div>
+                                <div class="info-item"><label>Activity Status</label><span>${getStatusBadge(activity.status)}</span></div>
+                            </div></div>`;
+                        }
+                        
+                        document.getElementById('view-modal-content').innerHTML = html;
+                        document.getElementById('view-modal').classList.add('active');
+                    } else { throw new Error('Failed to load request details'); }
+                } else {
+                    // Master data categories (employee, site, project, control, wt)
+                    const response = await api.getUpdateRequest(currentCategory, requestId);
+                    if (response.success && response.data) {
+                        const req = response.data;
+                        const rc = req.requested_changes || {};
+                        
+                        const categoryNames = { wt: 'Work Transition', employee: 'Employee', site: 'Site', project: 'Project', control: 'Control' };
+                        
+                        let html = `<div class="request-info-grid">
+                            <div class="info-item"><label>Request Number</label><span>${req.request_number || '-'}</span></div>
+                            <div class="info-item"><label>Status</label><span>${getStatusBadge(req.status)}</span></div>
+                            <div class="info-item"><label>Request Type</label><span>${req.request_type || '-'}</span></div>
+                            <div class="info-item"><label>Category</label><span>${categoryNames[currentCategory] || currentCategory}</span></div>
+                            <div class="info-item"><label>Priority</label><span>${req.priority || 'Normal'}</span></div>
+                            <div class="info-item"><label>Record Code</label><span style="font-family:monospace;font-weight:600;">${rc.record_code || '-'}</span></div>
+                            <div class="info-item"><label>Requested By</label><span>${req.requested_by || '-'}<br><small>${req.requested_by_email || ''}</small></span></div>
+                            <div class="info-item"><label>Request Date</label><span>${formatDate(req.request_date)}</span></div>
+                            <div class="info-item" style="grid-column: 1 / -1;"><label>Reason for Change</label><span style="white-space: pre-wrap;">${req.reason_for_change || '-'}</span></div>`;
+                        
+                        if (req.approved_by) html += `<div class="info-item"><label>Approved By</label><span>${req.approved_by}<br><small>${formatDate(req.approved_at)}</small></span></div>`;
+                        if (req.approval_comments) html += `<div class="info-item"><label>Approval Comments</label><span>${req.approval_comments}</span></div>`;
+                        if (req.implemented_by) html += `<div class="info-item"><label>Implemented By</label><span>${req.implemented_by}<br><small>${formatDate(req.implemented_at)}</small></span></div>`;
+                        if (req.uploaded_file_path) html += `<div class="info-item"><label>Uploaded File</label><span><a href="/api/v1/admin/uploads/${encodeURIComponent(req.uploaded_file_path)}" target="_blank" class="cc-link"><i class="fas fa-file"></i> Download</a></span></div>`;
+                        html += '</div>';
+                        
+                        // Show field changes for Update requests
+                        if (rc.fields_to_update && rc.fields_to_update.length > 0) {
+                            html += `<div class="detail-row" style="margin-top: 16px; background: #fef3c7;"><h5><i class="fas fa-pen-to-square"></i> Requested Field Changes</h5>`;
+                            
+                            // Parse current/expected values - they may be JSON objects (per-field) or plain strings
+                            let currentVals = rc.current_value || '';
+                            let expectedVals = rc.expected_value || '';
+                            let currentObj = null, expectedObj = null;
+                            try { currentObj = typeof currentVals === 'string' ? JSON.parse(currentVals) : currentVals; } catch(e) { currentObj = null; }
+                            try { expectedObj = typeof expectedVals === 'string' ? JSON.parse(expectedVals) : expectedVals; } catch(e) { expectedObj = null; }
+                            
+                            if (currentObj && typeof currentObj === 'object' && expectedObj && typeof expectedObj === 'object') {
+                                // Per-field display (new format)
+                                html += `<table style="width:100%;border-collapse:collapse;font-size:13px;margin-top:8px;">
+                                    <thead><tr style="background:rgba(0,0,0,0.05);">
+                                        <th style="text-align:left;padding:8px 10px;font-size:11px;text-transform:uppercase;color:var(--gray-500);">Field</th>
+                                        <th style="text-align:left;padding:8px 10px;font-size:11px;text-transform:uppercase;color:var(--gray-500);">Current Value</th>
+                                        <th style="text-align:left;padding:8px 10px;font-size:11px;text-transform:uppercase;color:var(--gray-500);">New Value</th>
+                                    </tr></thead><tbody>`;
+                                rc.fields_to_update.forEach(field => {
+                                    const label = field.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+                                    const cur = currentObj[field] || '-';
+                                    const exp = expectedObj[field] || '-';
+                                    html += `<tr style="border-bottom:1px solid rgba(0,0,0,0.06);">
+                                        <td style="padding:8px 10px;font-weight:500;">${label}</td>
+                                        <td style="padding:8px 10px;color:var(--gray-500);">${cur}</td>
+                                        <td style="padding:8px 10px;color:#059669;font-weight:500;">${exp}</td>
+                                    </tr>`;
+                                });
+                                html += '</tbody></table>';
+                            } else {
+                                // Legacy format (single current/expected text)
+                                html += `<div class="request-info-grid" style="margin-top:8px;">
+                                    <div class="info-item"><label>Fields to Update</label><span>${rc.fields_to_update.map(f => `<span class="cc-badge cc-badge-neutral" style="margin:2px;">${f.replace(/_/g,' ')}</span>`).join(' ')}</span></div>`;
+                                if (currentVals) html += `<div class="info-item"><label>Current Value</label><span>${currentVals}</span></div>`;
+                                if (expectedVals) html += `<div class="info-item"><label>Expected / New Value</label><span style="color:#059669;font-weight:500;">${expectedVals}</span></div>`;
+                                html += '</div>';
+                            }
+                            html += '</div>';
+                        }
+                        
+                        // Show new record data for Add requests
+                        if (rc.new_record_data && typeof rc.new_record_data === 'object') {
+                            html += `<div class="detail-row" style="margin-top: 16px; background: #d1fae5;"><h5><i class="fas fa-plus-circle"></i> New Record Data</h5>`;
+                            html += `<table style="width:100%;border-collapse:collapse;font-size:13px;margin-top:8px;">
+                                <thead><tr style="background:rgba(0,0,0,0.05);">
+                                    <th style="text-align:left;padding:8px 10px;font-size:11px;text-transform:uppercase;color:var(--gray-500);">Field</th>
+                                    <th style="text-align:left;padding:8px 10px;font-size:11px;text-transform:uppercase;color:var(--gray-500);">Value</th>
+                                </tr></thead><tbody>`;
+                            Object.entries(rc.new_record_data).forEach(([field, value]) => {
+                                const label = field.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+                                html += `<tr style="border-bottom:1px solid rgba(0,0,0,0.06);">
+                                    <td style="padding:8px 10px;font-weight:500;">${label}</td>
+                                    <td style="padding:8px 10px;">${value || '-'}</td>
+                                </tr>`;
+                            });
+                            html += '</tbody></table></div>';
+                        }
+                        
+                        // Show delete info
+                        if (rc.request_type === 'Delete' && rc.record_code) {
+                            html += `<div class="detail-row" style="margin-top: 16px; background: #fee2e2;"><h5><i class="fas fa-trash-alt"></i> Deletion Request</h5>
+                                <p style="font-size:13px;color:var(--gray-600);">Requesting deletion of record: <strong>${rc.record_code}</strong> (ID: ${rc.record_id || '-'})</p>
+                            </div>`;
+                        }
+                        
+                        document.getElementById('view-modal-content').innerHTML = html;
+                        document.getElementById('view-modal').classList.add('active');
+                    } else { throw new Error('Failed to load request details'); }
+                }
+            } catch (error) {
+                console.error('View error:', error);
+                showToast('Failed to load request details: ' + (error.message || 'Unknown error'), 'error');
+            } finally { hideLoader(); }
+        }
+
+        function closeViewModal() { document.getElementById('view-modal').classList.remove('active'); }
+
+        // Modal close handlers
+        document.querySelectorAll('.cc-modal-close').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.cc-modal-overlay').forEach(m => m.classList.remove('active'));
+            });
+        });
+        document.querySelectorAll('.cc-modal-overlay').forEach(overlay => {
+            overlay.addEventListener('click', (e) => { if (e.target === overlay) overlay.classList.remove('active'); });
+        });
+
+        document.getElementById('export-excel').addEventListener('click', async () => {
+            try {
+                showLoader();
+                const status = document.getElementById('filter-status').value;
+                const priority = document.getElementById('filter-priority').value;
+                let response;
+                if (currentCategory === 'cr') {
+                    response = await api.getActivityIssues({ page: 1, page_size: 99999, status: status || undefined, priority: priority || undefined });
+                } else {
+                    response = await api.getUpdateRequests(currentCategory, { page: 1, page_size: 99999, status: status || undefined });
+                }
+                const data = (response && response.success && response.data) ? response.data.items || [] : [];
+                exportDataToExcel(
+                    data,
+                    [
+                        { key: 'request_number', label: 'Request #' },
+                        { key: 'request_type', label: 'Type' },
+                        { key: 'reason_for_change', label: 'Reason for Change' },
+                        { key: 'fields_to_update', label: 'Fields to Update', formatter: v => Array.isArray(v) ? v.join(', ') : (v || '') },
+                        { key: 'requested_by', label: 'Requested By' },
+                        { key: 'requested_by_email', label: 'Email' },
+                        { key: 'status', label: 'Status' },
+                        { key: 'priority', label: 'Priority' },
+                        { key: 'request_date', label: 'Request Date', formatter: v => v ? new Date(v).toLocaleDateString() : '' },
+                        { key: 'comments', label: 'Comments' }
+                    ],
+                    'Update_Requests_' + currentCategory
+                );
+                if (data.length) showToast(`Exported ${data.length} records`, 'success');
+            } catch (e) {
+                showToast('Export failed: ' + e.message, 'error');
+            } finally { hideLoader(); }
+        });
+
+        // Initialize when document is ready
+        $(document).ready(function() {
+            console.log('Document ready, initializing...');
+            try {
+                initTable();
+                console.log('Table initialized');
+                loadCounts();
+                console.log('Counts loading...');
+                loadEmployees();
+                console.log('Employees loading...');
+                loadCategory('cr');
+                console.log('Category loading...');
+            } catch (e) {
+                console.error('Initialization error:', e);
+            }
+        });
+    </script>
+</body>
+</html>

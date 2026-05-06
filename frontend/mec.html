@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Month End Checklist - Controllership Central</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/jquery.dataTables.min.css">
+    <link rel="stylesheet" href="static/css/app.css">
+</head>
+<body>
+    <!-- Sidebar -->
+    <aside class="cc-sidebar">
+        <div class="cc-sidebar-brand">
+            <h2><span class="brand-icon"><i class="fas fa-chart-line"></i></span> Controllership Central</h2>
+            <p>GFSS Operations</p>
+        </div>
+        <nav class="cc-sidebar-nav">
+            <div class="nav-section">
+                <span class="nav-section-label">Overview</span>
+                <a href="dashboard.html"><i class="fas fa-grid-2"></i> Dashboard</a>
+            </div>
+            <div class="nav-section">
+                <span class="nav-section-label">Activities</span>
+                <a href="activities.html"><i class="fas fa-tasks"></i> Activities</a>
+                <a href="master-data.html"><i class="fas fa-database"></i> Master Data</a>
+            </div>
+            <div class="nav-section">
+                <span class="nav-section-label">Work Transitions</span>
+                <a href="work-transitions.html"><i class="fas fa-right-left"></i> Work Transitions</a>
+                <a href="issues.html" class="nav-sub-item"><i class="fas fa-circle-exclamation"></i> Work Transition Issue Log</a>
+            </div>
+            <div class="nav-section">
+                <span class="nav-section-label">Operations</span>
+                <a href="mec.html" class="active"><i class="fas fa-calendar-check"></i> Month End Checklist</a>
+                <a href="requests.html"><i class="fas fa-file-pen"></i> Update Requests</a>
+            </div>
+            <div class="nav-section">
+                <span class="nav-section-label">Insights</span>
+                <a href="reports.html"><i class="fas fa-chart-column"></i> Reports</a>
+            </div>
+            <div class="nav-section">
+                <span class="nav-section-label">Administration</span>
+                <a href="admin.html"><i class="fas fa-gear"></i> Admin Operations</a>
+            </div>
+        </nav>
+        <div class="cc-sidebar-user">
+            <div class="user-avatar" id="sidebar-avatar">A</div>
+            <div class="user-info">
+                <span class="user-name" id="sidebar-name">Loading...</span>
+                <span class="user-email" id="sidebar-email">user@eaton.com</span>
+            </div>
+        </div>
+        <div class="cc-sidebar-footer">
+            <a href="#" id="logout-btn"><i class="fas fa-arrow-right-from-bracket"></i> Sign Out</a>
+        </div>
+    </aside>
+
+    <div class="cc-main">
+        <header class="cc-header">
+            <div class="cc-header-title">
+                <h1><i class="fas fa-calendar-check"></i> Month End Checklist</h1>
+            </div>
+            <div class="cc-header-user">
+                <div class="user-meta" style="text-align:right;">
+                    <span class="user-name" id="user-name">Loading...</span>
+                    <span class="user-email" id="user-email">user@eaton.com</span>
+                </div>
+                <div class="user-avatar" id="user-avatar">A</div>
+            </div>
+        </header>
+
+        <main class="cc-content fade-in">
+            <!-- KPI Cards -->
+            <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:24px;">
+                <div class="stat-card">
+                    <div>
+                        <div class="stat-label">MEC Activities</div>
+                        <div class="stat-value" id="mec-total">-</div>
+                    </div>
+                    <div class="stat-icon amber"><i class="fas fa-calendar-check"></i></div>
+                </div>
+                <div class="stat-card">
+                    <div>
+                        <div class="stat-label">Active</div>
+                        <div class="stat-value" id="mec-active">-</div>
+                    </div>
+                    <div class="stat-icon emerald"><i class="fas fa-check-circle"></i></div>
+                </div>
+                <div class="stat-card">
+                    <div>
+                        <div class="stat-label">Critical</div>
+                        <div class="stat-value" id="mec-critical">-</div>
+                    </div>
+                    <div class="stat-icon red"><i class="fas fa-bolt"></i></div>
+                </div>
+                <div class="stat-card">
+                    <div>
+                        <div class="stat-label">Regions</div>
+                        <div class="stat-value" id="mec-regions">-</div>
+                    </div>
+                    <div class="stat-icon indigo"><i class="fas fa-globe"></i></div>
+                </div>
+            </div>
+
+            <!-- Filters -->
+            <div class="cc-filters">
+                <div style="display:grid;grid-template-columns:1fr 1fr auto;gap:16px;align-items:end;">
+                    <div>
+                        <label>Region</label>
+                        <select id="mecRegion">
+                            <option value="">All Regions</option>
+                            <option value="Asia Pac">Asia Pacific</option>
+                            <option value="North America">North America</option>
+                            <option value="Europe">Europe</option>
+                            <option value="South America">South America</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label>Status</label>
+                        <select id="mecStatus">
+                            <option value="">All Status</option>
+                            <option value="Active">Active</option>
+                            <option value="Inactive">Inactive</option>
+                        </select>
+                    </div>
+                    <div style="display:flex;gap:8px;">
+                        <button class="cc-btn cc-btn-primary" id="mecFilterBtn">
+                            <i class="fas fa-filter"></i> Apply
+                        </button>
+                        <button class="cc-btn cc-btn-secondary" id="mecResetBtn">
+                            <i class="fas fa-rotate-left"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- MEC Table -->
+            <div class="cc-card">
+                <div class="cc-card-header">
+                    <h3><i class="fas fa-list" style="color:var(--primary-500);"></i> Month End Checklist Activities</h3>
+                    <div style="display:flex;gap:10px;align-items:center;">
+                        <span class="cc-badge" id="mecCount">0 items</span>
+                        <button class="cc-btn cc-btn-success cc-btn-sm" id="export-mec-excel">
+                            <i class="fas fa-file-excel"></i> Export
+                        </button>
+                    </div>
+                </div>
+                <div class="cc-card-body" style="padding:0 20px 20px;">
+                    <div style="overflow-x:auto;">
+                        <table id="mecTable" class="display" style="width:100%;">
+                            <thead>
+                                <tr>
+                                    <th>Line #</th>
+                                    <th>Activity Type</th>
+                                    <th>Sub Activity</th>
+                                    <th>Site</th>
+                                    <th>Region</th>
+                                    <th>Owner</th>
+                                    <th>Status</th>
+                                    <th>Critical</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- View Modal -->
+    <div class="cc-modal-overlay" id="viewModal">
+        <div class="cc-modal cc-modal-lg">
+            <div class="cc-modal-header">
+                <h3><i class="fas fa-calendar-check" style="color:var(--accent-500);"></i> MEC Activity Details</h3>
+                <button class="cc-modal-close" onclick="document.getElementById('viewModal').classList.remove('active');">&times;</button>
+            </div>
+            <div class="cc-modal-body" id="viewContent">Loading...</div>
+        </div>
+    </div>
+
+    <script src="https://code.jquery.com/jquery-3.7.0.min.js"></script>
+    <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="static/js/api.js"></script>
+    <script src="static/js/utils.js"></script>
+    <script>
+        let mecTable = null;
+
+        async function loadMecSummary() {
+            try {
+                const resp = await api.request('/mec/summary');
+                if (resp.success) {
+                    const d = resp.data;
+                    document.getElementById('mec-total').textContent = (d.total || 0).toLocaleString();
+                    document.getElementById('mec-active').textContent = (d.active || 0).toLocaleString();
+                    document.getElementById('mec-critical').textContent = (d.critical || 0).toLocaleString();
+                    document.getElementById('mec-regions').textContent = Object.keys(d.by_region || {}).length;
+                }
+            } catch (e) { console.error('MEC summary error:', e); }
+        }
+
+        function initMecTable() {
+            mecTable = $('#mecTable').DataTable({
+                processing: true,
+                serverSide: true,
+                ajax: {
+                    url: API_BASE_URL + '/mec/dt',
+                    type: 'GET',
+                    headers: api.getAuthHeaders(),
+                    data: function(d) {
+                        // Pass custom filters
+                        const region = document.getElementById('mecRegion').value;
+                        const status = document.getElementById('mecStatus').value;
+                        if (region) d.region = region;
+                        if (status) d.status = status;
+                        return d;
+                    },
+                    dataSrc: function(json) {
+                        document.getElementById('mecCount').textContent = json.recordsTotal.toLocaleString() + ' items';
+                        return json.data;
+                    },
+                    error: function(xhr, error, thrown) {
+                        console.error('MEC DataTable error:', error, thrown);
+                        showToast('Failed to load MEC data', 'error');
+                    }
+                },
+                columns: [
+                    { data: 'line_number' },
+                    { data: 'activity_type' },
+                    { data: 'sub_activity' },
+                    { data: 'site_name' },
+                    { data: 'region' },
+                    { data: 'first_owner' },
+                    { data: 'status', render: function(data) {
+                        return data === 'Active'
+                            ? '<span class="cc-badge cc-badge-success">Active</span>'
+                            : '<span class="cc-badge cc-badge-secondary">' + (data || 'Unknown') + '</span>';
+                    }},
+                    { data: 'is_critical', render: function(data) {
+                        return data
+                            ? '<span class="cc-badge cc-badge-danger">Yes</span>'
+                            : '<span class="cc-badge cc-badge-secondary">No</span>';
+                    }},
+                    { data: null, orderable: false, searchable: false, render: function(data, type, row) {
+                        return '<button class="cc-btn cc-btn-sm cc-btn-outline" onclick=\'viewMec(' + JSON.stringify(row).replace(/'/g, "&#39;") + ')\'><i class="fas fa-eye"></i></button>';
+                    }}
+                ],
+                order: [[0, 'asc']],
+                pageLength: 50,
+                lengthMenu: [25, 50, 100, 200],
+                language: {
+                    search: '',
+                    searchPlaceholder: 'Search MEC activities...',
+                    info: 'Showing _START_ to _END_ of _TOTAL_ MEC activities',
+                    infoFiltered: '(filtered from _MAX_ total)',
+                    processing: '<div style="padding:20px;"><i class="fas fa-spinner fa-spin"></i> Loading...</div>'
+                },
+                dom: '<"top"lf>rt<"bottom"ip>',
+            });
+        }
+
+        function viewMec(a) {
+            const v = (val) => val || '-';
+            document.getElementById('viewContent').innerHTML = `
+                <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:0;border:1px solid #e2e8f0;border-radius:8px;overflow:hidden;">
+                    ${[
+                        ['Region', v(a.region)],
+                        ['Sector', v(a.segment)],
+                        ['Division', '-'],
+                        ['Central Repository ID', v(a.line_number)],
+                        ['S.No.', v(a.sequential_number)],
+                        ['Segment', v(a.segment)],
+                        ['Activity Type', v(a.activity_type)],
+                        ['Fin Statement Category', v(a.fin_statement_category)],
+                        ['Standard / Non Standard', v(a.in_optimization_scope)],
+                        ['Responsible Name', v(a.responsible_name)],
+                        ['CRM Name', v(a.crm_name)],
+                        ['Accountant Name', v(a.first_owner)],
+                        ['Activity Name', v(a.activity_description)],
+                        ['Frequency', v(a.frequency)],
+                        ['Work Day KPI', v(a.workday_kpi)],
+                        ['Month', v(a.month)],
+                        ['Year', '-'],
+                        ['Current Team', v(a.current_team_owner)],
+                        ['Responsability', v(a.in_transition_scope)],
+                        ['Site Name', v(a.site_name)],
+                    ].map(([label, val]) => `
+                        <div style="padding:10px 14px;border-bottom:1px solid #e2e8f0;border-right:1px solid #e2e8f0;">
+                            <div style="font-size:0.65rem;text-transform:uppercase;letter-spacing:0.06em;color:#94a3b8;font-weight:600;margin-bottom:3px;">${label}</div>
+                            <div style="font-size:0.813rem;color:#1e293b;font-weight:500;word-break:break-word;">${val}</div>
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+            document.getElementById('viewModal').classList.add('active');
+        }
+
+        document.getElementById('mecFilterBtn').addEventListener('click', () => {
+            mecTable.ajax.reload();
+        });
+        document.getElementById('mecResetBtn').addEventListener('click', () => {
+            document.getElementById('mecRegion').value = '';
+            document.getElementById('mecStatus').value = '';
+            mecTable.search('').ajax.reload();
+        });
+
+        document.getElementById('export-mec-excel').addEventListener('click', async () => {
+            const params = {};
+            const region = document.getElementById('mecRegion').value;
+            const status = document.getElementById('mecStatus').value;
+            if (region) params.region = region;
+            if (status) params.status = status;
+            await exportFromDTEndpoint(
+                API_BASE_URL + '/mec/dt',
+                api.getAuthHeaders(),
+                params,
+                [
+                    { key: 'line_number', label: 'Line #' },
+                    { key: 'activity_type', label: 'Activity Type' },
+                    { key: 'sub_activity', label: 'Sub Activity' },
+                    { key: 'site_name', label: 'Site' },
+                    { key: 'region', label: 'Region' },
+                    { key: 'first_owner', label: 'Owner' },
+                    { key: 'status', label: 'Status' },
+                    { key: 'is_critical', label: 'Critical', formatter: v => v ? 'Yes' : 'No' }
+                ],
+                'MEC_Activities'
+            );
+        });
+
+        document.addEventListener('DOMContentLoaded', () => {
+            loadMecSummary();
+            initMecTable();
+        });
+    </script>
+</body>
+</html>

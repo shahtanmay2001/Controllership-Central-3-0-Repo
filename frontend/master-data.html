@@ -1,0 +1,1213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Master Data - Controllership Central</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/jquery.dataTables.min.css">
+    <link rel="stylesheet" href="static/css/app.css">
+    <style>
+        /* ── Entity Tiles ── */
+        .entity-tiles { display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; margin-bottom: 24px; }
+        .entity-tile {
+            background: #fff; border-radius: 10px; padding: 18px 16px;
+            border: 2px solid var(--secondary-200); cursor: pointer;
+            transition: all 0.2s ease; text-align: center;
+        }
+        .entity-tile:hover { border-color: var(--primary-300); background: var(--primary-50); transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
+        .entity-tile.active { border-color: var(--primary-500); background: var(--primary-50); box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12); }
+        .entity-tile .tile-icon { font-size: 1.5rem; margin-bottom: 8px; }
+        .entity-tile .tile-name { font-size: 0.813rem; font-weight: 600; color: var(--secondary-700); }
+        .entity-tile .tile-count { font-size: 1.25rem; font-weight: 700; color: var(--primary-600); margin-top: 4px; }
+        .tile-employees .tile-icon { color: #10b981; }
+        .tile-sites .tile-icon { color: #6366f1; }
+        .tile-projects .tile-icon { color: #f59e0b; }
+        .tile-controls .tile-icon { color: #ef4444; }
+        .tile-work-transitions .tile-icon { color: #8b5cf6; }
+
+        /* ── Toolbar ── */
+        .data-toolbar { display: flex; gap: 10px; margin-bottom: 16px; flex-wrap: wrap; align-items: center; }
+        .data-toolbar .toolbar-left { display: flex; gap: 8px; flex-wrap: wrap; }
+        .data-toolbar .toolbar-right { margin-left: auto; display: flex; gap: 8px; }
+
+        /* ── Row Actions ── */
+        .row-actions { position: relative; display: inline-block; }
+        .row-actions-btn {
+            display: inline-flex; align-items: center; gap: 6px;
+            padding: 5px 12px; font-size: 12px; font-weight: 500;
+            background: #fff; color: var(--secondary-700);
+            border: 1px solid var(--secondary-300); border-radius: 6px;
+            cursor: pointer; white-space: nowrap; line-height: 1.4;
+            transition: background 0.15s, border-color 0.15s;
+        }
+        .row-actions-btn:hover { background: var(--secondary-50); border-color: var(--secondary-400); }
+        .row-actions-btn .chevron { font-size: 9px; color: var(--secondary-400); transition: transform 0.2s; }
+        .row-actions-btn.open .chevron { transform: rotate(180deg); }
+        .row-actions-menu {
+            display: none; position: absolute; right: 0; top: calc(100% + 4px); z-index: 9999;
+            background: #fff; border: 1px solid var(--secondary-200);
+            border-radius: 8px; box-shadow: 0 8px 24px rgba(0,0,0,0.12);
+            min-width: 200px; overflow: hidden;
+        }
+        .row-actions-menu.open { display: block; }
+        .row-actions-menu-item {
+            display: flex; align-items: center; gap: 10px;
+            padding: 9px 14px; font-size: 12.5px; font-weight: 500;
+            color: var(--secondary-700); cursor: pointer; border: none;
+            background: transparent; width: 100%; text-align: left;
+            transition: background 0.12s;
+        }
+        .row-actions-menu-item:hover { background: var(--secondary-50); }
+        .row-actions-menu-item i { width: 14px; text-align: center; font-size: 12px; }
+        .row-actions-menu-item.item-view i { color: #3b82f6; }
+        .row-actions-menu-item.item-edit i { color: #f59e0b; }
+        .row-actions-menu-item.item-delete i { color: #ef4444; }
+        .row-actions-divider { height: 1px; background: var(--secondary-100); margin: 3px 0; }
+
+        /* ── Upload Zone ── */
+        .upload-zone {
+            border: 2px dashed var(--secondary-300); border-radius: 10px;
+            padding: 32px; text-align: center; cursor: pointer;
+            transition: all 0.2s ease; background: var(--secondary-50);
+        }
+        .upload-zone:hover, .upload-zone.dragover { border-color: var(--primary-500); background: var(--primary-50); }
+        .upload-zone i { font-size: 2rem; color: var(--secondary-400); margin-bottom: 12px; display: block; }
+        .upload-zone p { font-size: 0.813rem; color: var(--secondary-500); margin: 4px 0; }
+
+        /* ── Modal Form ── */
+        .form-group { margin-bottom: 16px; }
+        .form-group label { display: block; font-size: 0.75rem; font-weight: 600; color: var(--secondary-600); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.03em; }
+        .form-group input, .form-group textarea, .form-group select {
+            width: 100%; padding: 10px 12px; border: 1px solid var(--secondary-300);
+            border-radius: 6px; font-size: 0.875rem; transition: border-color 0.15s;
+        }
+        .form-group input:focus, .form-group textarea:focus, .form-group select:focus {
+            border-color: var(--primary-500); outline: none; box-shadow: 0 0 0 3px rgba(37,99,235,0.08);
+        }
+        .form-group textarea { min-height: 80px; resize: vertical; }
+        .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .form-full { grid-column: 1 / -1; }
+
+        /* ── Preview Table ── */
+        .preview-table { width: 100%; border-collapse: collapse; font-size: 0.75rem; margin-top: 12px; max-height: 300px; overflow: auto; display: block; }
+        .preview-table th, .preview-table td { padding: 6px 10px; border: 1px solid var(--secondary-200); text-align: left; }
+        .preview-table th { background: var(--secondary-100); font-weight: 600; position: sticky; top: 0; }
+        .preview-table tr:nth-child(even) { background: var(--secondary-50); }
+
+        /* ── Detail Grid ── */
+        .detail-grid-md { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .detail-grid-md .info-item { padding: 8px 0; border-bottom: 1px solid var(--secondary-100); }
+        .detail-grid-md .info-item label { font-size: 11px; color: var(--secondary-500); text-transform: uppercase; letter-spacing: 0.5px; display: block; margin-bottom: 2px; }
+        .detail-grid-md .info-item span { font-size: 14px; color: var(--secondary-800); font-weight: 500; }
+
+        /* ── Field Update Card ── */
+        .field-update-card {
+            border: 1px solid var(--secondary-200); border-radius: 8px; padding: 14px;
+            margin-bottom: 12px; background: var(--secondary-50); animation: fadeIn 0.2s ease;
+        }
+        .field-update-card .field-header {
+            font-size: 12px; font-weight: 600; color: var(--secondary-700);
+            text-transform: uppercase; letter-spacing: 0.03em; margin-bottom: 10px;
+            display: flex; align-items: center; gap: 6px;
+        }
+        .field-update-card .field-header i { color: var(--primary-500); font-size: 11px; }
+        .field-update-card .field-row { display: grid; grid-template-columns: 1fr 24px 1fr; gap: 10px; align-items: end; }
+        .field-update-card .field-row .arrow-icon { text-align: center; color: var(--primary-500); font-size: 14px; padding-bottom: 12px; }
+        .field-update-card .field-label { font-size: 11px; color: var(--secondary-500); margin-bottom: 4px; display: block; }
+        .field-update-card input[readonly], .field-update-card textarea[readonly] {
+            background: #fff; border: 1px solid var(--secondary-200); color: var(--secondary-600);
+            cursor: not-allowed; opacity: 0.85;
+        }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: translateY(0); } }
+
+        @media (max-width: 992px) { .entity-tiles { grid-template-columns: repeat(3, 1fr); } }
+        @media (max-width: 768px) { .entity-tiles { grid-template-columns: repeat(2, 1fr); } .form-row { grid-template-columns: 1fr; } .field-update-card .field-row { grid-template-columns: 1fr; } .field-update-card .field-row .arrow-icon { display: none; } }
+    </style>
+</head>
+<body>
+    <!-- Sidebar -->
+    <aside class="cc-sidebar">
+        <div class="cc-sidebar-brand">
+            <h2><span class="brand-icon"><i class="fas fa-chart-line"></i></span> Controllership Central</h2>
+            <p>GFSS Operations</p>
+        </div>
+        <nav class="cc-sidebar-nav">
+            <div class="nav-section">
+                <span class="nav-section-label">Overview</span>
+                <a href="dashboard.html"><i class="fas fa-grid-2"></i> Dashboard</a>
+            </div>
+            <div class="nav-section">
+                <span class="nav-section-label">Activities</span>
+                <a href="activities.html"><i class="fas fa-tasks"></i> Activities</a>
+                <a href="master-data.html" class="active"><i class="fas fa-database"></i> Master Data</a>
+            </div>
+            <div class="nav-section">
+                <span class="nav-section-label">Work Transitions</span>
+                <a href="work-transitions.html"><i class="fas fa-right-left"></i> Work Transitions</a>
+                <a href="issues.html" class="nav-sub-item"><i class="fas fa-circle-exclamation"></i> Work Transition Issue Log</a>
+            </div>
+            <div class="nav-section">
+                <span class="nav-section-label">Operations</span>
+                <a href="mec.html"><i class="fas fa-calendar-check"></i> Month End Checklist</a>
+                <a href="requests.html"><i class="fas fa-file-pen"></i> Update Requests</a>
+            </div>
+            <div class="nav-section">
+                <span class="nav-section-label">Insights</span>
+                <a href="reports.html"><i class="fas fa-chart-column"></i> Reports</a>
+            </div>
+            <div class="nav-section">
+                <span class="nav-section-label">Administration</span>
+                <a href="admin.html"><i class="fas fa-gear"></i> Admin Operations</a>
+            </div>
+        </nav>
+        <div class="cc-sidebar-user">
+            <div class="user-avatar" id="sidebar-avatar">A</div>
+            <div class="user-info">
+                <span class="user-name" id="sidebar-name">Loading...</span>
+                <span class="user-email" id="sidebar-email">user@eaton.com</span>
+            </div>
+        </div>
+        <div class="cc-sidebar-footer">
+            <a href="#" id="logout-btn"><i class="fas fa-arrow-right-from-bracket"></i> Sign Out</a>
+        </div>
+    </aside>
+
+    <div class="cc-main">
+        <header class="cc-header">
+            <div class="cc-header-title">
+                <h1><i class="fas fa-database" style="color:var(--primary-500);margin-right:8px;font-size:1rem;"></i> Master Data Management</h1>
+            </div>
+            <div class="cc-header-user">
+                <div class="user-meta" style="text-align:right;">
+                    <span class="user-name" id="user-name">Loading...</span>
+                    <span class="user-email" id="user-email">user@eaton.com</span>
+                </div>
+                <div class="user-avatar" id="user-avatar">A</div>
+            </div>
+        </header>
+
+        <main class="cc-content fade-in">
+            <!-- Entity Tiles -->
+            <div class="entity-tiles">
+                <div class="entity-tile tile-employees active" data-entity="employees" onclick="switchEntity('employees')">
+                    <div class="tile-icon"><i class="fas fa-users"></i></div>
+                    <div class="tile-name">Employees</div>
+                    <div class="tile-count" id="count-employees">-</div>
+                </div>
+                <div class="entity-tile tile-sites" data-entity="sites" onclick="switchEntity('sites')">
+                    <div class="tile-icon"><i class="fas fa-building"></i></div>
+                    <div class="tile-name">Sites</div>
+                    <div class="tile-count" id="count-sites">-</div>
+                </div>
+                <div class="entity-tile tile-projects" data-entity="projects" onclick="switchEntity('projects')">
+                    <div class="tile-icon"><i class="fas fa-project-diagram"></i></div>
+                    <div class="tile-name">Projects</div>
+                    <div class="tile-count" id="count-projects">-</div>
+                </div>
+                <div class="entity-tile tile-controls" data-entity="controls" onclick="switchEntity('controls')">
+                    <div class="tile-icon"><i class="fas fa-shield-halved"></i></div>
+                    <div class="tile-name">Controls</div>
+                    <div class="tile-count" id="count-controls">-</div>
+                </div>
+                <div class="entity-tile tile-work-transitions" data-entity="work-transitions" onclick="switchEntity('work-transitions')">
+                    <div class="tile-icon"><i class="fas fa-right-left"></i></div>
+                    <div class="tile-name">Work Transitions</div>
+                    <div class="tile-count" id="count-work-transitions">-</div>
+                </div>
+            </div>
+
+            <!-- Data Card -->
+            <div class="cc-card">
+                <div class="cc-card-header">
+                    <h3><i class="fas fa-table" style="color:var(--primary-500);"></i> <span id="table-title">Employees</span></h3>
+                </div>
+                <div class="cc-card-body" style="padding: 16px 20px;">
+                    <!-- Toolbar -->
+                    <div class="data-toolbar">
+                        <div class="toolbar-left">
+                            <button class="cc-btn cc-btn-primary cc-btn-sm" onclick="openAddModal()">
+                                <i class="fas fa-plus"></i> Add New Entry
+                            </button>
+                            <button class="cc-btn cc-btn-warning cc-btn-sm" onclick="openBulkModal()">
+                                <i class="fas fa-file-import"></i> Bulk Import / Mass Update
+                            </button>
+                        </div>
+                        <div class="toolbar-right">
+                            <button class="cc-btn cc-btn-success cc-btn-sm" onclick="exportData()">
+                                <i class="fas fa-file-excel"></i> Export
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- DataTable -->
+                    <table id="master-table" class="display" style="width:100%;">
+                        <thead><tr id="table-head"></tr></thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- ═══════════ VIEW DETAILS MODAL ═══════════ -->
+    <div class="cc-modal-overlay" id="viewModal">
+        <div class="cc-modal cc-modal-xl">
+            <div class="cc-modal-header">
+                <h3><i class="fas fa-eye"></i> <span id="view-modal-title">Record Details</span></h3>
+                <button class="cc-modal-close" onclick="closeModal('viewModal')">&times;</button>
+            </div>
+            <div class="cc-modal-body" id="view-modal-body"></div>
+            <div class="cc-modal-footer">
+                <button class="cc-btn cc-btn-secondary" onclick="closeModal('viewModal')">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ═══════════ REQUEST UPDATE MODAL ═══════════ -->
+    <div class="cc-modal-overlay" id="requestUpdateModal">
+        <div class="cc-modal cc-modal-xl">
+            <div class="cc-modal-header">
+                <h3><i class="fas fa-file-pen"></i> Request Update</h3>
+                <button class="cc-modal-close" onclick="closeModal('requestUpdateModal')">&times;</button>
+            </div>
+            <form id="request-update-form">
+                <div class="cc-modal-body">
+                    <input type="hidden" id="req-entity-type">
+                    <input type="hidden" id="req-record-id">
+                    <input type="hidden" id="req-record-code">
+                    <input type="hidden" id="req-type" value="Update">
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Record</label>
+                            <input type="text" id="req-record-display" readonly style="background:var(--secondary-50);font-weight:600;">
+                        </div>
+                        <div class="form-group">
+                            <label>Priority</label>
+                            <select id="req-priority">
+                                <option value="Normal">Normal</option>
+                                <option value="High">High</option>
+                                <option value="Urgent">Urgent</option>
+                                <option value="Low">Low</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Select Fields to Update <span style="font-size:11px;color:var(--secondary-400);font-weight:400;">(check one or more)</span></label>
+                        <div id="req-fields-checkboxes" style="display:flex;flex-wrap:wrap;gap:8px;"></div>
+                    </div>
+
+                    <!-- Dynamic field update cards rendered here -->
+                    <div id="req-field-updates-container"></div>
+
+                    <div class="form-group" style="margin-top:16px;">
+                        <label>Detailed Description / Reason *</label>
+                        <textarea id="req-reason" placeholder="Provide a clear justification for this change..." required style="min-height: 80px;"></textarea>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Supporting Information (Optional)</label>
+                        <input type="file" id="req-file" accept=".csv,.xlsx,.xls,.pdf,.png,.jpg,.docx">
+                        <p style="font-size:11px;color:var(--secondary-400);margin-top:4px;">Accepted: CSV, Excel, PDF, Images, Word documents (max 10MB)</p>
+                    </div>
+                </div>
+                <div class="cc-modal-footer">
+                    <button type="button" class="cc-btn cc-btn-secondary" onclick="closeModal('requestUpdateModal')">Cancel</button>
+                    <button type="submit" class="cc-btn cc-btn-primary"><i class="fas fa-paper-plane"></i> Submit Request</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ═══════════ ADD NEW ENTRY MODAL ═══════════ -->
+    <div class="cc-modal-overlay" id="addEntryModal">
+        <div class="cc-modal cc-modal-xl">
+            <div class="cc-modal-header">
+                <h3><i class="fas fa-plus-circle"></i> <span id="add-modal-title">Request New Entry</span></h3>
+                <button class="cc-modal-close" onclick="closeModal('addEntryModal')">&times;</button>
+            </div>
+            <form id="add-entry-form">
+                <div class="cc-modal-body">
+                    <div class="form-group">
+                        <label>Priority</label>
+                        <select id="add-priority">
+                            <option value="Normal">Normal</option>
+                            <option value="High">High</option>
+                            <option value="Urgent">Urgent</option>
+                            <option value="Low">Low</option>
+                        </select>
+                    </div>
+                    <div id="add-fields-container"></div>
+                    <div class="form-group">
+                        <label>Business Justification *</label>
+                        <textarea id="add-justification" placeholder="Explain why this new entry is needed..." required style="min-height: 100px;"></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label>Supporting Document (Optional)</label>
+                        <input type="file" id="add-file" accept=".csv,.xlsx,.xls,.pdf,.png,.jpg,.docx">
+                    </div>
+                </div>
+                <div class="cc-modal-footer">
+                    <button type="button" class="cc-btn cc-btn-secondary" onclick="closeModal('addEntryModal')">Cancel</button>
+                    <button type="submit" class="cc-btn cc-btn-primary"><i class="fas fa-paper-plane"></i> Submit Add Request</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ═══════════ DELETE REQUEST MODAL ═══════════ -->
+    <div class="cc-modal-overlay" id="deleteModal">
+        <div class="cc-modal cc-modal-lg">
+            <div class="cc-modal-header">
+                <h3><i class="fas fa-trash-alt" style="color:#ef4444;"></i> Request Deletion</h3>
+                <button class="cc-modal-close" onclick="closeModal('deleteModal')">&times;</button>
+            </div>
+            <form id="delete-form">
+                <div class="cc-modal-body">
+                    <input type="hidden" id="del-record-id">
+                    <input type="hidden" id="del-record-code">
+                    <div style="background:#fef2f2;border:1px solid #fecaca;border-radius:8px;padding:14px;margin-bottom:16px;">
+                        <p style="font-size:13px;color:#991b1b;font-weight:500;"><i class="fas fa-exclamation-triangle"></i> This will submit a deletion request. The record will NOT be deleted immediately — it requires admin approval.</p>
+                    </div>
+                    <div class="form-group">
+                        <label>Record to Delete</label>
+                        <p id="del-record-info" style="font-weight:600;color:var(--secondary-800);font-size:14px;"></p>
+                    </div>
+                    <div class="form-group">
+                        <label>Reason for Deletion *</label>
+                        <textarea id="del-reason" placeholder="Explain why this record should be removed..." required style="min-height:100px;"></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label>Supporting Document (Optional)</label>
+                        <input type="file" id="del-file" accept=".csv,.xlsx,.xls,.pdf,.png,.jpg,.docx">
+                    </div>
+                </div>
+                <div class="cc-modal-footer">
+                    <button type="button" class="cc-btn cc-btn-secondary" onclick="closeModal('deleteModal')">Cancel</button>
+                    <button type="submit" class="cc-btn cc-btn-danger"><i class="fas fa-trash-alt"></i> Submit Deletion Request</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ═══════════ BULK IMPORT MODAL ═══════════ -->
+    <div class="cc-modal-overlay" id="bulkModal">
+        <div class="cc-modal cc-modal-xl">
+            <div class="cc-modal-header">
+                <h3><i class="fas fa-file-import"></i> Bulk Import / Mass Update</h3>
+                <button class="cc-modal-close" onclick="closeModal('bulkModal')">&times;</button>
+            </div>
+            <form id="bulk-form">
+                <div class="cc-modal-body">
+                    <div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:8px;padding:14px;margin-bottom:16px;">
+                        <p style="font-size:13px;color:#1e40af;font-weight:500;"><i class="fas fa-info-circle"></i> Upload a CSV/Excel file to request bulk changes. All changes require admin approval before they are applied to the database.</p>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Operation Type *</label>
+                            <select id="bulk-operation" required onchange="onBulkOperationChange()">
+                                <option value="update">Mass Update (modify existing records)</option>
+                                <option value="add">Bulk Add (insert new records)</option>
+                                <option value="delete">Bulk Delete (remove records)</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Priority</label>
+                            <select id="bulk-priority">
+                                <option value="Normal">Normal</option>
+                                <option value="High">High</option>
+                                <option value="Urgent">Urgent</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Operation-specific instructions -->
+                    <div id="bulk-operation-hint" style="background:#fefce8;border:1px solid #fde68a;border-radius:6px;padding:10px 14px;margin-bottom:14px;font-size:12px;color:#92400e;">
+                    </div>
+
+                    <div class="form-group">
+                        <label>Upload File (CSV/Excel) *</label>
+                        <div class="upload-zone" id="bulk-upload-zone" onclick="document.getElementById('bulk-file').click()">
+                            <i class="fas fa-cloud-upload-alt"></i>
+                            <p><strong>Click to upload</strong> or drag & drop</p>
+                            <p>CSV, XLSX format • Max 10MB</p>
+                        </div>
+                        <input type="file" id="bulk-file" accept=".csv,.xlsx,.xls" style="display:none;" onchange="handleBulkFileSelect(this)">
+                        <div id="bulk-file-info" style="display:none;margin-top:8px;padding:10px;background:var(--secondary-50);border-radius:6px;">
+                            <span id="bulk-file-name" style="font-size:13px;font-weight:500;"></span>
+                            <button type="button" onclick="clearBulkFile()" style="float:right;background:none;border:none;color:#ef4444;cursor:pointer;font-size:12px;"><i class="fas fa-times"></i> Remove</button>
+                        </div>
+                    </div>
+
+                    <!-- Validation Result Area -->
+                    <div id="bulk-validation-result" style="display:none;margin-top:12px;"></div>
+
+                    <div id="bulk-preview" style="display:none;">
+                        <label style="font-size:12px;font-weight:600;color:var(--secondary-600);text-transform:uppercase;">Preview (first 5 rows)</label>
+                        <div id="bulk-preview-table" style="overflow-x:auto;max-height:250px;"></div>
+                    </div>
+
+                    <div class="form-group" style="margin-top:16px;">
+                        <label>Description / Justification *</label>
+                        <textarea id="bulk-reason" placeholder="Explain the purpose of this bulk change..." required style="min-height:80px;"></textarea>
+                    </div>
+                </div>
+                <div class="cc-modal-footer">
+                    <button type="button" class="cc-btn cc-btn-secondary" onclick="closeModal('bulkModal')">Cancel</button>
+                    <button type="submit" id="bulk-submit-btn" class="cc-btn cc-btn-primary" disabled><i class="fas fa-paper-plane"></i> Submit Bulk Request</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="https://code.jquery.com/jquery-3.7.0.min.js"></script>
+    <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="static/js/api.js"></script>
+    <script src="static/js/utils.js"></script>
+
+    <script>
+        let masterTable;
+        let currentEntity = 'employees';
+        let currentData = [];
+
+        // ── Modal helpers ──
+        function openModal(id) { document.getElementById(id).classList.add('active'); }
+        function closeModal(id) { document.getElementById(id).classList.remove('active'); }
+
+        // ── Auth helper for form submissions ──
+        function getAuthHeader() {
+            const token = localStorage.getItem('access_token');
+            return token ? { 'Authorization': `Bearer ${token}` } : {};
+        }
+
+        // ── Entity Configuration ──
+        const entityConfig = {
+            employees: {
+                label: 'Employees',
+                columns: [
+                    { data: 'employee_number', title: 'Employee #' },
+                    { data: 'employee_name', title: 'Name' },
+                    { data: 'employee_email', title: 'Email' },
+                    { data: 'user_type', title: 'User Type' },
+                    { data: 'location', title: 'Location' },
+                ],
+                fields: ['employee_number', 'employee_name', 'employee_email', 'user_type', 'location', 'manager_email'],
+                idField: 'employee_number',
+                apiEndpoint: '/employees',
+                requestCategory: 'employee',
+            },
+            sites: {
+                label: 'Sites',
+                columns: [
+                    { data: 'site_code', title: 'Site Code' },
+                    { data: 'site_name', title: 'Site Name' },
+                    { data: 'region', title: 'Region' },
+                    { data: 'segment', title: 'Segment' },
+                    { data: 'site_controller_email', title: 'Controller' },
+                ],
+                fields: ['site_code', 'site_name', 'site', 'sector', 'segment', 'division', 'region', 'zone', 'country', 'location', 'controller_id', 'controller_name', 'site_controller_email', 'tm_email', 'pm_email'],
+                idField: 'site_code',
+                apiEndpoint: '/sites',
+                requestCategory: 'site',
+            },
+            projects: {
+                label: 'Projects',
+                columns: [
+                    { data: 'project_code', title: 'Project Code' },
+                    { data: 'project_name', title: 'Project Name' },
+                    { data: 'status', title: 'Status' },
+                    { data: 'start_date', title: 'Start Date' },
+                    { data: 'target_end_date', title: 'Target End' },
+                ],
+                fields: ['project_code', 'project_name', 'project_description', 'project_type', 'project_manager_email', 'sponsor_email', 'start_date', 'target_end_date', 'status', 'project_location', 'transition_manager'],
+                idField: 'project_code',
+                apiEndpoint: '/projects',
+                requestCategory: 'project',
+            },
+            controls: {
+                label: 'Controls',
+                columns: [
+                    { data: 'control_number', title: 'Control #' },
+                    { data: 'control_name', title: 'Control Name' },
+                    { data: 'control_type', title: 'Type' },
+                    { data: 'frequency', title: 'Frequency' },
+                ],
+                fields: ['control_number', 'control_name', 'control_description', 'control_type', 'control_category', 'frequency', 'control_owner_email', 'process', 'north_star_ownership', 'arcs_related'],
+                idField: 'control_number',
+                apiEndpoint: '/controls',
+                requestCategory: 'control',
+            },
+            'work-transitions': {
+                label: 'Work Transitions',
+                columns: [
+                    { data: 'line_number', title: 'Line #' },
+                    { data: 'phase', title: 'Phase' },
+                    { data: 'phase_status', title: 'Status' },
+                    { data: 'to_owner', title: 'To Owner' },
+                    { data: 'site_name', title: 'Site' },
+                ],
+                fields: ['line_number', 'phase', 'phase_status', 'transition_type', 'from_owner', 'to_owner', 'site_code', 'site_name', 'region', 'segment', 'process', 'subprocess', 'frequency', 'project_name', 'sprint'],
+                idField: 'line_number',
+                apiEndpoint: '/master-data/work-transitions',
+                requestCategory: 'wt',
+            },
+        };
+
+        // ── Dropdown helpers ──
+        function toggleMenu(id, event) {
+            event.stopPropagation();
+            const menu = document.getElementById('ram-' + id);
+            const btn = event.currentTarget;
+            const wasOpen = menu.classList.contains('open');
+            closeAllMenus();
+            if (!wasOpen) { menu.classList.add('open'); btn.classList.add('open'); }
+        }
+        function closeAllMenus() {
+            document.querySelectorAll('.row-actions-menu.open').forEach(m => m.classList.remove('open'));
+            document.querySelectorAll('.row-actions-btn.open').forEach(b => b.classList.remove('open'));
+        }
+        document.addEventListener('click', closeAllMenus);
+
+        // ── Switch Entity ──
+        function switchEntity(entity) {
+            currentEntity = entity;
+            document.querySelectorAll('.entity-tile').forEach(t => t.classList.remove('active'));
+            document.querySelector(`.entity-tile[data-entity="${entity}"]`).classList.add('active');
+            document.getElementById('table-title').textContent = entityConfig[entity].label;
+            loadEntityData();
+        }
+
+        // ── Load Data ──
+        async function loadEntityData() {
+            try {
+                showLoader();
+                const config = entityConfig[currentEntity];
+
+                // Destroy existing DataTable first
+                if (masterTable) {
+                    masterTable.destroy();
+                    masterTable = null;
+                }
+                // Clear table content
+                $('#master-table tbody').empty();
+
+                // Rebuild table header
+                const thead = document.getElementById('table-head');
+                thead.innerHTML = config.columns.map(c => `<th>${c.title}</th>`).join('') + '<th>Actions</th>';
+
+                const response = await api.request(`${config.apiEndpoint}?page=1&page_size=5000`);
+
+                let data = [];
+                if (response.success !== false) {
+                    if (response.data && Array.isArray(response.data.items)) {
+                        data = response.data.items;
+                    } else if (Array.isArray(response.data)) {
+                        data = response.data;
+                    } else if (Array.isArray(response)) {
+                        data = response;
+                    }
+                }
+                currentData = data;
+
+                masterTable = $('#master-table').DataTable({
+                    data: data,
+                    destroy: true,
+                    columns: [
+                        ...config.columns.map(c => ({
+                            data: c.data,
+                            defaultContent: '-',
+                            render: function(val) {
+                                if (val == null) return '-';
+                                if (c.data === 'phase_status' || c.data === 'status') return getStatusBadge(val);
+                                return val || '-';
+                            }
+                        })),
+                        {
+                            data: null, orderable: false, defaultContent: '',
+                            render: function(data, type, row) {
+                                const id = row.id;
+                                return `<div class="row-actions" id="ra-${id}">
+                                    <button class="row-actions-btn" onclick="toggleMenu(${id},event)">
+                                        <i class="fas fa-ellipsis-h" style="font-size:13px;"></i> Actions <i class="fas fa-chevron-down chevron"></i>
+                                    </button>
+                                    <div class="row-actions-menu" id="ram-${id}">
+                                        <button class="row-actions-menu-item item-view" onclick="closeAllMenus();viewRecord(${id})"><i class="fas fa-eye"></i> View Details</button>
+                                        <button class="row-actions-menu-item item-edit" onclick="closeAllMenus();requestUpdate(${id})"><i class="fas fa-pen"></i> Request Update</button>
+                                        <div class="row-actions-divider"></div>
+                                        <button class="row-actions-menu-item item-delete" onclick="closeAllMenus();requestDelete(${id})"><i class="fas fa-trash-alt"></i> Request Deletion</button>
+                                    </div>
+                                </div>`;
+                            }
+                        }
+                    ],
+                    pageLength: 50,
+                    order: [[0, 'asc']],
+                    language: { emptyTable: 'No records found', search: 'Search:' },
+                    dom: 'lfrtip',
+                });
+            } catch (error) {
+                showToast('Failed to load data: ' + error.message, 'error');
+            } finally { hideLoader(); }
+        }
+
+        // ── Load Counts ──
+        async function loadCounts() {
+            const entities = ['employees', 'sites', 'projects', 'controls', 'work-transitions'];
+            for (const entity of entities) {
+                try {
+                    const config = entityConfig[entity];
+                    const response = await api.request(`${config.apiEndpoint}?page=1&page_size=1`);
+                    let count = 0;
+                    if (response.success) {
+                        if (response.data && response.data.total !== undefined) count = response.data.total;
+                        else if (Array.isArray(response.data)) count = response.data.length;
+                    }
+                    document.getElementById(`count-${entity}`).textContent = count.toLocaleString();
+                } catch (e) {
+                    document.getElementById(`count-${entity}`).textContent = '0';
+                }
+            }
+        }
+
+        // ── View Record ──
+        function viewRecord(id) {
+            const row = currentData.find(r => r.id === id);
+            if (!row) { showToast('Record not found', 'error'); return; }
+
+            const config = entityConfig[currentEntity];
+            document.getElementById('view-modal-title').textContent = `${config.label.slice(0, -1)} Details`;
+
+            let html = '<div class="detail-grid-md">';
+            for (const [key, value] of Object.entries(row)) {
+                if (key === 'id') continue;
+                const label = key.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+                html += `<div class="info-item"><label>${label}</label><span>${value || '-'}</span></div>`;
+            }
+            html += '</div>';
+            document.getElementById('view-modal-body').innerHTML = html;
+            openModal('viewModal');
+        }
+
+        // ── Fixed-value field options ──
+        const fieldDropdownOptions = {
+            // Employees
+            user_type: ['User', 'Super User'],
+            // Controls
+            control_type: ['Preventive'],
+            control_category: ['GCC', 'HR', 'INV', 'OTC', 'PPE', 'PTP', 'RTR'],
+            frequency: ['Annual', 'Daily/Weekly/Monthly/Quarterly', 'Monthly', 'Monthly/Quarterly (Depends on Risk Rating)', 'On Demand', 'Quarterly', 'Quinquennial'],
+            arcs_related: ['ARCS', 'NON ARCS'],
+            // Projects
+            status: ['Active', 'Completed', 'On Hold'],
+            // Work Transitions
+            phase: ['Cross Training', 'Guided Phase'],
+            phase_status: ['In Progress', 'Not Started'],
+            transition_type: ['New'],
+            // Sites
+            region: ['Africa', 'Asia Pac', 'Europe', 'Middle East', 'N/A', 'North America', 'South America'],
+            sector: ['INDUSTRIAL_SECTOR', 'ELECTRICAL_SECTOR', 'CORPORATE'],
+            segment: ['MGNA', 'AEROSPACE', 'ES AMERICAS PCS', 'ES AMERICAS ARS', 'ES AMERICAS ESS', 'ESA HQ', 'GEIS', 'CORPORATE', 'ELECTRICAL GLOBAL', 'VEHICLE', 'eMOBILITY', 'N/A', 'ELECTRICAL AMERICAS', 'ES AMERICAS', 'HYDRAULICS'],
+            zone: ['N/A', 'Northwest Zone', 'Central Zone -PL/CZ', 'Southwest Zone', 'Central Zone', 'Southeast Zone', 'META Zone']
+        };
+
+        let reqUpdateRow = null; // Store the row being updated
+
+        // ── Request Update ──
+        function requestUpdate(id) {
+            const row = currentData.find(r => r.id === id);
+            if (!row) { showToast('Record not found', 'error'); return; }
+
+            reqUpdateRow = row;
+            const config = entityConfig[currentEntity];
+            document.getElementById('req-entity-type').value = currentEntity;
+            document.getElementById('req-record-id').value = id;
+            document.getElementById('req-record-code').value = row[config.idField] || '';
+            document.getElementById('req-record-display').value = `${row[config.idField] || ''} — ${row[config.fields[0]] || ''}`;
+
+            // Build field checkboxes
+            const container = document.getElementById('req-fields-checkboxes');
+            container.innerHTML = config.fields.map(f => {
+                const label = f.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+                return `<label style="display:flex;align-items:center;gap:4px;font-size:12px;padding:6px 10px;background:#fff;border:1px solid var(--secondary-200);border-radius:6px;cursor:pointer;transition:all 0.15s;">
+                    <input type="checkbox" name="update_fields" value="${f}" onchange="renderFieldUpdateCards()"> ${label}
+                </label>`;
+            }).join('');
+
+            // Clear dynamic area
+            document.getElementById('req-field-updates-container').innerHTML = '';
+            document.getElementById('req-reason').value = '';
+            document.getElementById('req-file').value = '';
+            openModal('requestUpdateModal');
+        }
+
+        // Render per-field update cards based on checked fields
+        function renderFieldUpdateCards() {
+            const container = document.getElementById('req-field-updates-container');
+            const checked = [...document.querySelectorAll('input[name="update_fields"]:checked')].map(cb => cb.value);
+
+            if (checked.length === 0) {
+                container.innerHTML = '<p style="color:var(--secondary-400);font-size:13px;text-align:center;padding:20px 0;">Select one or more fields above to update</p>';
+                return;
+            }
+
+            container.innerHTML = checked.map(field => {
+                const label = field.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+                const currentVal = reqUpdateRow ? (reqUpdateRow[field] || '') : '';
+                const hasDropdown = fieldDropdownOptions[field] && fieldDropdownOptions[field].length > 0;
+
+                let newValueInput;
+                if (hasDropdown) {
+                    const options = fieldDropdownOptions[field];
+                    newValueInput = `<select name="new_val_${field}" class="new-value-input" required>
+                        <option value="">-- Select --</option>
+                        ${options.map(opt => `<option value="${opt}">${opt}</option>`).join('')}
+                    </select>`;
+                } else {
+                    newValueInput = `<input type="text" name="new_val_${field}" class="new-value-input" placeholder="Enter new value..." required>`;
+                }
+
+                return `<div class="field-update-card">
+                    <div class="field-header"><i class="fas fa-pen-to-square"></i> ${label}</div>
+                    <div class="field-row">
+                        <div>
+                            <span class="field-label">Current Value</span>
+                            <input type="text" value="${currentVal}" readonly>
+                        </div>
+                        <div class="arrow-icon"><i class="fas fa-arrow-right"></i></div>
+                        <div>
+                            <span class="field-label">New Value</span>
+                            ${newValueInput}
+                        </div>
+                    </div>
+                </div>`;
+            }).join('');
+        }
+
+        // ── Request Delete ──
+        function requestDelete(id) {
+            const row = currentData.find(r => r.id === id);
+            if (!row) { showToast('Record not found', 'error'); return; }
+
+            const config = entityConfig[currentEntity];
+            document.getElementById('del-record-id').value = id;
+            document.getElementById('del-record-code').value = row[config.idField] || '';
+            document.getElementById('del-record-info').textContent = `${config.label.slice(0, -1)}: ${row[config.idField] || ''} — ${row[config.columns[1]?.data] || ''}`;
+            document.getElementById('del-reason').value = '';
+            document.getElementById('del-file').value = '';
+            openModal('deleteModal');
+        }
+
+        // ── Open Add Modal ──
+        function openAddModal() {
+            const config = entityConfig[currentEntity];
+            document.getElementById('add-modal-title').textContent = `Request New ${config.label.slice(0, -1)}`;
+
+            const container = document.getElementById('add-fields-container');
+            let html = '<div class="form-row">';
+            config.fields.forEach((f, i) => {
+                const label = f.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+                const hasOpts = fieldDropdownOptions[f] && fieldDropdownOptions[f].length > 0;
+                if (hasOpts) {
+                    const opts = fieldDropdownOptions[f].map(o => `<option value="${o}">${o}</option>`).join('');
+                    html += `<div class="form-group"><label>${label} *</label><select id="add-field-${f}" required><option value="">-- Select --</option>${opts}</select></div>`;
+                } else {
+                    html += `<div class="form-group"><label>${label} *</label><input type="text" id="add-field-${f}" placeholder="${label}" required></div>`;
+                }
+                if ((i + 1) % 2 === 0 && i < config.fields.length - 1) { html += '</div><div class="form-row">'; }
+            });
+            html += '</div>';
+            container.innerHTML = html;
+            document.getElementById('add-justification').value = '';
+            document.getElementById('add-file').value = '';
+            openModal('addEntryModal');
+        }
+
+        // ── Bulk Import Modal ──
+        let bulkValidationPassed = false;
+
+        function openBulkModal() {
+            document.getElementById('bulk-file').value = '';
+            document.getElementById('bulk-file-info').style.display = 'none';
+            document.getElementById('bulk-preview').style.display = 'none';
+            document.getElementById('bulk-validation-result').style.display = 'none';
+            document.getElementById('bulk-validation-result').innerHTML = '';
+            document.getElementById('bulk-reason').value = '';
+            document.getElementById('bulk-submit-btn').disabled = true;
+            bulkValidationPassed = false;
+            updateBulkHint();
+            openModal('bulkModal');
+        }
+
+        function onBulkOperationChange() {
+            updateBulkHint();
+            // Re-validate if file already selected
+            bulkValidationPassed = false;
+            document.getElementById('bulk-submit-btn').disabled = true;
+            document.getElementById('bulk-validation-result').style.display = 'none';
+            const file = document.getElementById('bulk-file').files[0];
+            if (file) validateBulkFile(file);
+        }
+
+        function updateBulkHint() {
+            const op = document.getElementById('bulk-operation').value;
+            const config = entityConfig[currentEntity];
+            const idField = config.idField;
+            const hintDiv = document.getElementById('bulk-operation-hint');
+            hintDiv.style.display = 'block';
+
+            if (op === 'update') {
+                hintDiv.innerHTML = `<i class="fas fa-lightbulb text-warning"></i> <strong>Mass Update:</strong> File must include the ID column (<code>${idField}</code>) with existing record IDs that are already present in the database, along with the column(s) in which changes need to be made. Only records matching existing IDs will be processed.`;
+                hintDiv.style.background = '#fefce8'; hintDiv.style.borderColor = '#fde68a'; hintDiv.style.color = '#92400e';
+            } else if (op === 'add') {
+                hintDiv.innerHTML = `<i class="fas fa-lightbulb text-success"></i> <strong>Bulk Add:</strong> File must include ALL required columns: <code>${config.fields.join(', ')}</code>. Every field must have a value. Choice fields must use allowed values only. Duplicate records (already in the database or repeated in the file) are not permitted.`;
+                hintDiv.style.background = '#ecfdf5'; hintDiv.style.borderColor = '#a7f3d0'; hintDiv.style.color = '#065f46';
+            } else if (op === 'delete') {
+                hintDiv.innerHTML = `<i class="fas fa-lightbulb text-danger"></i> <strong>Bulk Delete:</strong> File must include only the ID column (<code>${idField}</code>) containing IDs of records to remove. All IDs must already exist in the database — non-existent IDs will be rejected.`;
+                hintDiv.style.background = '#fef2f2'; hintDiv.style.borderColor = '#fecaca'; hintDiv.style.color = '#991b1b';
+            }
+        }
+
+        // ── Bulk File Handler ──
+        function handleBulkFileSelect(input) {
+            const file = input.files[0];
+            if (!file) return;
+            document.getElementById('bulk-file-name').textContent = `${file.name} (${(file.size / 1024).toFixed(1)} KB)`;
+            document.getElementById('bulk-file-info').style.display = 'block';
+            bulkValidationPassed = false;
+            document.getElementById('bulk-submit-btn').disabled = true;
+
+            // Preview first rows
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const workbook = XLSX.read(e.target.result, { type: 'binary' });
+                    const sheet = workbook.Sheets[workbook.SheetNames[0]];
+                    const json = XLSX.utils.sheet_to_json(sheet, { header: 1 });
+                    if (json.length > 0) {
+                        let tableHtml = '<table class="preview-table"><thead><tr>';
+                        json[0].forEach(h => { tableHtml += `<th>${h || ''}</th>`; });
+                        tableHtml += '</tr></thead><tbody>';
+                        json.slice(1, 6).forEach(row => {
+                            tableHtml += '<tr>';
+                            row.forEach(cell => { tableHtml += `<td>${cell || ''}</td>`; });
+                            tableHtml += '</tr>';
+                        });
+                        tableHtml += '</tbody></table>';
+                        if (json.length > 6) tableHtml += `<p style="font-size:11px;color:var(--secondary-400);margin-top:6px;">...and ${json.length - 6} more rows</p>`;
+                        document.getElementById('bulk-preview-table').innerHTML = tableHtml;
+                        document.getElementById('bulk-preview').style.display = 'block';
+                    }
+                } catch (err) { console.error('Preview error:', err); }
+            };
+            reader.readAsBinaryString(file);
+
+            // Trigger server-side validation
+            validateBulkFile(file);
+        }
+
+        async function validateBulkFile(file) {
+            const config = entityConfig[currentEntity];
+            const operation = document.getElementById('bulk-operation').value;
+            const resultDiv = document.getElementById('bulk-validation-result');
+            resultDiv.style.display = 'block';
+            resultDiv.innerHTML = `<div style="padding:12px;background:#f0f9ff;border:1px solid #bae6fd;border-radius:8px;font-size:13px;color:#0369a1;">
+                <i class="fas fa-spinner fa-spin"></i> Validating file against database...
+            </div>`;
+
+            try {
+                const fd = new FormData();
+                fd.append('operation', operation);
+                fd.append('file', file);
+
+                const resp = await fetch(`/api/v1/master-data/${config.requestCategory}/validate-bulk`, {
+                    method: 'POST', body: fd, headers: getAuthHeader()
+                });
+                const data = await resp.json();
+
+                if (!resp.ok) {
+                    resultDiv.innerHTML = renderValidationError('Server error: ' + (data.detail || resp.statusText), [], []);
+                    return;
+                }
+
+                const result = data.data;
+                if (result.valid) {
+                    bulkValidationPassed = true;
+                    document.getElementById('bulk-submit-btn').disabled = false;
+                    resultDiv.innerHTML = renderValidationSuccess(result);
+                } else {
+                    bulkValidationPassed = false;
+                    document.getElementById('bulk-submit-btn').disabled = true;
+                    resultDiv.innerHTML = renderValidationError(result.message, result.errors || [], result.warnings || [], result);
+                }
+            } catch (err) {
+                resultDiv.innerHTML = renderValidationError('Validation request failed: ' + err.message, [], []);
+            }
+        }
+
+        function renderValidationSuccess(result) {
+            let html = `<div style="padding:14px;background:#ecfdf5;border:1px solid #a7f3d0;border-radius:8px;">
+                <div style="font-size:14px;font-weight:600;color:#065f46;margin-bottom:6px;">
+                    <i class="fas fa-check-circle"></i> ${result.message}
+                </div>
+                <div style="font-size:12px;color:#047857;">
+                    <strong>${result.row_count}</strong> row(s) ready to process &nbsp;|&nbsp;
+                    Operation: <strong>${result.operation}</strong> &nbsp;|&nbsp;
+                    Columns: ${result.columns_found.join(', ')}
+                </div>`;
+            if (result.warnings && result.warnings.length > 0) {
+                html += `<div style="margin-top:8px;padding:8px;background:#fffbeb;border-radius:4px;font-size:12px;color:#92400e;">
+                    <i class="fas fa-exclamation-triangle"></i> <strong>Warnings:</strong>
+                    <ul style="margin:4px 0 0;padding-left:16px;">
+                        ${result.warnings.map(w => `<li>${w}</li>`).join('')}
+                    </ul>
+                </div>`;
+            }
+            html += '</div>';
+            return html;
+        }
+
+        function renderValidationError(message, errors, warnings, result) {
+            let html = `<div style="padding:14px;background:#fef2f2;border:1px solid #fecaca;border-radius:8px;">
+                <div style="font-size:14px;font-weight:600;color:#991b1b;margin-bottom:6px;">
+                    <i class="fas fa-times-circle"></i> ${message}
+                </div>`;
+            if (errors.length > 0) {
+                html += `<ul style="margin:8px 0;padding-left:18px;font-size:12px;color:#b91c1c;list-style:disc;">
+                    ${errors.map(e => `<li style="margin-bottom:3px;">${e}</li>`).join('')}
+                </ul>`;
+            }
+            if (warnings && warnings.length > 0) {
+                html += `<div style="margin-top:8px;padding:8px;background:#fffbeb;border-radius:4px;font-size:12px;color:#92400e;">
+                    <i class="fas fa-exclamation-triangle"></i> <strong>Warnings:</strong>
+                    <ul style="margin:4px 0 0;padding-left:16px;">
+                        ${warnings.map(w => `<li>${w}</li>`).join('')}
+                    </ul>
+                </div>`;
+            }
+            if (result && result.row_count) {
+                html += `<div style="margin-top:8px;font-size:11px;color:#6b7280;">Rows in file: ${result.row_count} | Columns: ${(result.columns_found || []).join(', ')}</div>`;
+            }
+            html += `<div style="margin-top:10px;font-size:12px;color:#4f46e5;">
+                <i class="fas fa-info-circle"></i> Fix the errors in your file and re-upload to proceed.
+            </div></div>`;
+            return html;
+        }
+
+        function clearBulkFile() {
+            document.getElementById('bulk-file').value = '';
+            document.getElementById('bulk-file-info').style.display = 'none';
+            document.getElementById('bulk-preview').style.display = 'none';
+            document.getElementById('bulk-validation-result').style.display = 'none';
+            document.getElementById('bulk-validation-result').innerHTML = '';
+            bulkValidationPassed = false;
+            document.getElementById('bulk-submit-btn').disabled = true;
+        }
+
+        // ── Drag & Drop for bulk upload zone ──
+        const bulkZone = document.getElementById('bulk-upload-zone');
+        bulkZone.addEventListener('dragover', e => { e.preventDefault(); bulkZone.classList.add('dragover'); });
+        bulkZone.addEventListener('dragleave', () => { bulkZone.classList.remove('dragover'); });
+        bulkZone.addEventListener('drop', e => {
+            e.preventDefault(); bulkZone.classList.remove('dragover');
+            const file = e.dataTransfer.files[0];
+            if (file) {
+                const input = document.getElementById('bulk-file');
+                const dt = new DataTransfer(); dt.items.add(file); input.files = dt.files;
+                handleBulkFileSelect(input);
+            }
+        });
+
+        // ── Submit Request Update ──
+        document.getElementById('request-update-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const config = entityConfig[currentEntity];
+            const selectedFields = Array.from(document.querySelectorAll('input[name="update_fields"]:checked')).map(cb => cb.value);
+
+            if (selectedFields.length === 0) {
+                showToast('Please select at least one field to update', 'error');
+                return;
+            }
+
+            // Gather per-field current and new values
+            const currentValues = {};
+            const newValues = {};
+            for (const field of selectedFields) {
+                currentValues[field] = reqUpdateRow ? (reqUpdateRow[field] || '') : '';
+                const input = document.querySelector(`[name="new_val_${field}"]`);
+                if (!input || !input.value.trim()) {
+                    const label = field.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+                    showToast(`Please provide a new value for "${label}"`, 'error');
+                    return;
+                }
+                newValues[field] = input.value.trim();
+            }
+
+            const fd = new FormData();
+            fd.append('entity_type', currentEntity);
+            fd.append('record_id', document.getElementById('req-record-id').value);
+            fd.append('record_code', document.getElementById('req-record-code').value);
+            fd.append('request_type', 'Update');
+            fd.append('priority', document.getElementById('req-priority').value);
+            fd.append('fields_to_update', JSON.stringify(selectedFields));
+            fd.append('current_value', JSON.stringify(currentValues));
+            fd.append('expected_value', JSON.stringify(newValues));
+            fd.append('reason', document.getElementById('req-reason').value);
+
+            const file = document.getElementById('req-file').files[0];
+            if (file) fd.append('file', file);
+
+            try {
+                showLoader();
+                const resp = await fetch(`/api/v1/master-data/${config.requestCategory}/request-update`, {
+                    method: 'POST', body: fd, headers: getAuthHeader()
+                });
+                const data = await resp.json();
+                if (resp.ok && data.success) {
+                    showToast(`Request ${data.data.request_number} submitted successfully!`, 'success');
+                    closeModal('requestUpdateModal');
+                } else { throw new Error(data.detail || data.message || 'Submission failed'); }
+            } catch (err) { showToast('Error: ' + err.message, 'error'); }
+            finally { hideLoader(); }
+        });
+
+        // ── Submit Add Entry ──
+        document.getElementById('add-entry-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const config = entityConfig[currentEntity];
+            const fieldValues = {};
+            let missingField = null;
+            config.fields.forEach(f => {
+                const input = document.getElementById(`add-field-${f}`);
+                if (input && input.value.trim()) {
+                    fieldValues[f] = input.value.trim();
+                } else if (!missingField) {
+                    missingField = f.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+                }
+            });
+            if (missingField) {
+                showToast(`Please fill in "${missingField}" — all fields are required`, 'error');
+                return;
+            }
+
+            const fd = new FormData();
+            fd.append('entity_type', currentEntity);
+            fd.append('request_type', 'New');
+            fd.append('priority', document.getElementById('add-priority').value);
+            fd.append('new_record_data', JSON.stringify(fieldValues));
+            fd.append('reason', document.getElementById('add-justification').value);
+
+            const file = document.getElementById('add-file').files[0];
+            if (file) fd.append('file', file);
+
+            try {
+                showLoader();
+                const resp = await fetch(`/api/v1/master-data/${config.requestCategory}/request-update`, {
+                    method: 'POST', body: fd, headers: getAuthHeader()
+                });
+                const data = await resp.json();
+                if (resp.ok && data.success) {
+                    showToast(`Add request ${data.data.request_number} submitted! Awaiting approval.`, 'success');
+                    closeModal('addEntryModal');
+                } else { throw new Error(data.detail || data.message || 'Submission failed'); }
+            } catch (err) { showToast('Error: ' + err.message, 'error'); }
+            finally { hideLoader(); }
+        });
+
+        // ── Submit Delete ──
+        document.getElementById('delete-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const config = entityConfig[currentEntity];
+
+            const fd = new FormData();
+            fd.append('entity_type', currentEntity);
+            fd.append('record_id', document.getElementById('del-record-id').value);
+            fd.append('record_code', document.getElementById('del-record-code').value);
+            fd.append('request_type', 'Delete');
+            fd.append('priority', 'Normal');
+            fd.append('reason', document.getElementById('del-reason').value);
+
+            const file = document.getElementById('del-file').files[0];
+            if (file) fd.append('file', file);
+
+            try {
+                showLoader();
+                const resp = await fetch(`/api/v1/master-data/${config.requestCategory}/request-update`, {
+                    method: 'POST', body: fd, headers: getAuthHeader()
+                });
+                const data = await resp.json();
+                if (resp.ok && data.success) {
+                    showToast(`Deletion request ${data.data.request_number} submitted! Awaiting approval.`, 'success');
+                    closeModal('deleteModal');
+                } else { throw new Error(data.detail || data.message || 'Submission failed'); }
+            } catch (err) { showToast('Error: ' + err.message, 'error'); }
+            finally { hideLoader(); }
+        });
+
+        // ── Submit Bulk ──
+        document.getElementById('bulk-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const config = entityConfig[currentEntity];
+            const file = document.getElementById('bulk-file').files[0];
+            if (!file) { showToast('Please upload a file', 'error'); return; }
+            if (!bulkValidationPassed) { showToast('File must pass validation before submitting. Please fix errors and re-upload.', 'error'); return; }
+
+            const fd = new FormData();
+            fd.append('entity_type', currentEntity);
+            fd.append('request_type', 'Bulk ' + document.getElementById('bulk-operation').value.charAt(0).toUpperCase() + document.getElementById('bulk-operation').value.slice(1));
+            fd.append('priority', document.getElementById('bulk-priority').value);
+            fd.append('operation', document.getElementById('bulk-operation').value);
+            fd.append('reason', document.getElementById('bulk-reason').value);
+            fd.append('file', file);
+
+            try {
+                showLoader();
+                const resp = await fetch(`/api/v1/master-data/${config.requestCategory}/request-update`, {
+                    method: 'POST', body: fd, headers: getAuthHeader()
+                });
+                const data = await resp.json();
+                if (resp.ok && data.success) {
+                    showToast(`Bulk request ${data.data.request_number} submitted! Awaiting admin approval.`, 'success');
+                    closeModal('bulkModal');
+                } else { throw new Error(data.detail || data.message || 'Submission failed'); }
+            } catch (err) { showToast('Error: ' + err.message, 'error'); }
+            finally { hideLoader(); }
+        });
+
+        // ── Export ──
+        function exportData() {
+            if (!currentData.length) { showToast('No data to export', 'warning'); return; }
+            const ws = XLSX.utils.json_to_sheet(currentData);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, entityConfig[currentEntity].label);
+            XLSX.writeFile(wb, `${entityConfig[currentEntity].label}_Export_${new Date().toISOString().slice(0,10)}.xlsx`);
+        }
+
+        // ── Init ──
+        document.addEventListener('DOMContentLoaded', async () => {
+            const user = localStorage.getItem('user_name') || 'User';
+            const email = localStorage.getItem('user_email') || 'user@eaton.com';
+            document.getElementById('user-name').textContent = user;
+            document.getElementById('user-email').textContent = email;
+            document.getElementById('sidebar-name').textContent = user;
+            document.getElementById('sidebar-email').textContent = email;
+            const initials = user.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2);
+            document.getElementById('user-avatar').textContent = initials;
+            document.getElementById('sidebar-avatar').textContent = initials;
+
+            loadCounts();
+            loadEntityData();
+        });
+
+        // Logout
+        document.getElementById('logout-btn').addEventListener('click', (e) => {
+            e.preventDefault();
+            api.clearTokens();
+            window.location.href = '/login.html';
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Work Transition Issues - Controllership Central</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/jquery.dataTables.min.css">
+    <link rel="stylesheet" href="static/css/app.css">
+</head>
+<body>
+    <!-- Sidebar -->
+    <aside class="cc-sidebar">
+        <div class="cc-sidebar-brand">
+            <h2><span class="brand-icon"><i class="fas fa-chart-line"></i></span> Controllership Central</h2>
+            <p>GFSS Operations</p>
+        </div>
+        <nav class="cc-sidebar-nav">
+            <div class="nav-section">
+                <span class="nav-section-label">Overview</span>
+                <a href="dashboard.html"><i class="fas fa-grid-2"></i> Dashboard</a>
+            </div>
+            <div class="nav-section">
+                <span class="nav-section-label">Activities</span>
+                <a href="activities.html"><i class="fas fa-tasks"></i> Activities</a>
+                <a href="master-data.html"><i class="fas fa-database"></i> Master Data</a>
+            </div>
+            <div class="nav-section">
+                <span class="nav-section-label">Work Transitions</span>
+                <a href="work-transitions.html"><i class="fas fa-right-left"></i> Work Transitions</a>
+                <a href="issues.html" class="nav-sub-item active"><i class="fas fa-circle-exclamation"></i> Work Transition Issue Log</a>
+            </div>
+            <div class="nav-section">
+                <span class="nav-section-label">Operations</span>
+                <a href="mec.html"><i class="fas fa-calendar-check"></i> Month End Checklist</a>
+                <a href="requests.html"><i class="fas fa-file-pen"></i> Update Requests</a>
+            </div>
+            <div class="nav-section">
+                <span class="nav-section-label">Insights</span>
+                <a href="reports.html"><i class="fas fa-chart-column"></i> Reports</a>
+            </div>
+            <div class="nav-section">
+                <span class="nav-section-label">Administration</span>
+                <a href="admin.html"><i class="fas fa-gear"></i> Admin Operations</a>
+            </div>
+        </nav>
+        <div class="cc-sidebar-user">
+            <div class="user-avatar" id="sidebar-avatar">A</div>
+            <div class="user-info">
+                <span class="user-name" id="sidebar-name">Loading...</span>
+                <span class="user-email" id="sidebar-email">user@eaton.com</span>
+            </div>
+        </div>
+        <div class="cc-sidebar-footer">
+            <a href="#" id="logout-btn"><i class="fas fa-arrow-right-from-bracket"></i> Sign Out</a>
+        </div>
+    </aside>
+
+    <div class="cc-main">
+        <header class="cc-header">
+            <div class="cc-header-title">
+                <h1><i class="fas fa-circle-exclamation"></i> Work Transition Issues</h1>
+            </div>
+            <div class="cc-header-user">
+                <div class="user-meta" style="text-align:right;">
+                    <span class="user-name" id="user-name">Loading...</span>
+                    <span class="user-email" id="user-email">user@eaton.com</span>
+                </div>
+                <div class="user-avatar" id="user-avatar">A</div>
+            </div>
+        </header>
+
+        <main class="cc-content fade-in">
+            <!-- Filters -->
+            <div class="cc-filters">
+                <div style="display:grid;grid-template-columns:repeat(3,1fr) auto;gap:16px;align-items:end;">
+                    <div>
+                        <label>Status</label>
+                        <select id="status-filter">
+                            <option value="">All Status</option>
+                            <option value="Open">Open</option>
+                            <option value="In Progress">In Progress</option>
+                            <option value="Completed">Completed</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label>Severity</label>
+                        <select id="severity-filter">
+                            <option value="">All Severity</option>
+                            <option value="High">High</option>
+                            <option value="Low">Low</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label>Issue Type</label>
+                        <select id="type-filter">
+                            <option value="">All Types</option>
+                            <option value="Activity Deferred">Activity Deferred</option>
+                            <option value="Activity No Longer Needed">Activity No Longer Needed</option>
+                            <option value="Activity Not Performed to Expectation">Activity Not Performed to Expectation</option>
+                            <option value="Activity Reassignment">Activity Reassignment</option>
+                            <option value="Duplicate">Duplicate</option>
+                            <option value="Prioritization (Level Load) issue">Prioritization (Level Load) issue</option>
+                            <option value="Resource Availability">Resource Availability</option>
+                            <option value="SOP/Process Issues">SOP/Process Issues</option>
+                        </select>
+                    </div>
+                    <div style="display:flex;gap:8px;">
+                        <button class="cc-btn cc-btn-primary" id="apply-filters"><i class="fas fa-filter"></i> Apply</button>
+                        <button class="cc-btn cc-btn-secondary" id="reset-filters"><i class="fas fa-rotate-left"></i></button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Table -->
+            <div class="cc-card">
+                <div class="cc-card-header">
+                    <h3><i class="fas fa-list" style="color:var(--primary-500);"></i> Issues List</h3>
+                    <div style="display:flex;gap:8px;">
+                        <button class="cc-btn cc-btn-primary cc-btn-sm" id="create-issue-btn">
+                            <i class="fas fa-plus"></i> Create Issue
+                        </button>
+                        <button class="cc-btn cc-btn-success cc-btn-sm" id="export-excel">
+                            <i class="fas fa-file-excel"></i> Export
+                        </button>
+                    </div>
+                </div>
+                <div class="cc-card-body" style="padding:0 20px 20px;">
+                    <table id="issues-table" class="display" style="width:100%;">
+                        <thead>
+                            <tr>
+                                <th>Issue #</th>
+                                <th>Activity Details</th>
+                                <th>Project</th>
+                                <th>Site</th>
+                                <th>Issue Type</th>
+                                <th>Severity</th>
+                                <th>Status</th>
+                                <th>Resolution Owner</th>
+                                <th>Created</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- View Issue Modal -->
+    <div class="cc-modal-overlay" id="viewIssueModal">
+        <div class="cc-modal cc-modal-lg">
+            <div class="cc-modal-header">
+                <h3>Issue Details</h3>
+                <button class="cc-modal-close" onclick="closeModal('viewIssueModal')">&times;</button>
+            </div>
+            <div class="cc-modal-body" id="issue-details"></div>
+            <div class="cc-modal-footer" id="view-issue-footer">
+                <button class="cc-btn cc-btn-secondary" onclick="closeModal('viewIssueModal')">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Edit Issue / Assign Resolution Owner Modal -->
+    <div class="cc-modal-overlay" id="editIssueModal">
+        <div class="cc-modal">
+            <div class="cc-modal-header">
+                <h3><i class="fas fa-edit"></i> Manage Issue</h3>
+                <button class="cc-modal-close" onclick="closeModal('editIssueModal')">&times;</button>
+            </div>
+            <form id="edit-issue-form">
+                <div class="cc-modal-body">
+                    <input type="hidden" id="edit-issue-id" name="issue_id">
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label for="edit-status">Status</label>
+                            <select id="edit-status" name="status">
+                                <option value="Open">Open</option>
+                                <option value="In Progress">In Progress</option>
+                                <option value="Completed">Completed</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="edit-resolution-owner">Resolution Owner</label>
+                            <select id="edit-resolution-owner" name="resolution_owner_id">
+                                <option value="">Unassigned</option>
+                            </select>
+                        </div>
+                        <div class="form-group full-width">
+                            <label for="edit-pm-tm-comments">PM/TM Comments</label>
+                            <textarea id="edit-pm-tm-comments" name="pm_tm_comments" rows="2" placeholder="Comments from Project/Transition Manager..."></textarea>
+                        </div>
+                        <div class="form-group full-width">
+                            <label for="edit-resolution-comments">Resolution Owner Comments</label>
+                            <textarea id="edit-resolution-comments" name="resolution_owner_comments" rows="2" placeholder="Comments from Resolution Owner..."></textarea>
+                        </div>
+                    </div>
+                </div>
+                <div class="cc-modal-footer">
+                    <button type="button" class="cc-btn cc-btn-secondary" onclick="closeModal('editIssueModal')">Cancel</button>
+                    <button type="submit" class="cc-btn cc-btn-primary"><i class="fas fa-save"></i> Save Changes</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Create Issue Modal -->
+    <div class="cc-modal-overlay" id="createIssueModal">
+        <div class="cc-modal cc-modal-lg">
+            <div class="cc-modal-header">
+                <h3><i class="fas fa-plus-circle"></i> Report New Issue</h3>
+                <button class="cc-modal-close" onclick="closeModal('createIssueModal')">&times;</button>
+            </div>
+            <form id="create-issue-form">
+                <div class="cc-modal-body">
+                    <div class="form-section">
+                        <h4 style="margin-bottom:16px;color:var(--primary-600);"><i class="fas fa-info-circle"></i> Issue Information</h4>
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label for="create-issue-type">Issue Type <span class="required">*</span></label>
+                                <select id="create-issue-type" name="issue_type" required>
+                                    <option value="">Select Issue Type</option>
+                                    <option value="Activity Deferred">Activity Deferred</option>
+                                    <option value="Activity No Longer Needed">Activity No Longer Needed</option>
+                                    <option value="Activity Not Performed to Expectation">Activity Not Performed to Expectation</option>
+                                    <option value="Activity Reassignment">Activity Reassignment</option>
+                                    <option value="Duplicate">Duplicate</option>
+                                    <option value="Prioritization (Level Load) issue">Prioritization (Level Load) issue</option>
+                                    <option value="Resource Availability">Resource Availability</option>
+                                    <option value="SOP/Process Issues">SOP/Process Issues</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="create-activity-phase">Activity Phase</label>
+                                <select id="create-activity-phase" name="activity_phase">
+                                    <option value="">Select Phase</option>
+                                    <option value="Guided">Guided</option>
+                                    <option value="SOP Hand Off/Observation">SOP Hand Off/Observation</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="create-severity">Severity <span class="required">*</span></label>
+                                <select id="create-severity" name="severity" required>
+                                    <option value="">Select Severity</option>
+                                    <option value="High">High</option>
+                                    <option value="Low">Low</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="create-site">Site</label>
+                                <select id="create-site" name="site">
+                                    <option value="">Select Site</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="form-group" style="margin-top:12px;">
+                            <label for="create-issue-description">Issue Description <span class="required">*</span></label>
+                            <textarea id="create-issue-description" name="issue_description" rows="4" required placeholder="Describe the issue in detail..."></textarea>
+                        </div>
+                    </div>
+                    
+                    <div class="form-section" style="margin-top:24px;">
+                        <h4 style="margin-bottom:16px;color:var(--primary-600);"><i class="fas fa-link"></i> Activity Context (Optional)</h4>
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label for="create-project-name">Project Name</label>
+                                <select id="create-project-name" name="project_name">
+                                    <option value="">Select Project</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="create-activity-details">Activity Details (Level 4)</label>
+                                <input type="text" id="create-activity-details" name="activity_details" placeholder="Activity name...">
+                            </div>
+                            <div class="form-group">
+                                <label for="create-segment">Segment</label>
+                                <input type="text" id="create-segment" name="segment" placeholder="Segment...">
+                            </div>
+                            <div class="form-group">
+                                <label for="create-region">Region</label>
+                                <input type="text" id="create-region" name="region" placeholder="Region...">
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="form-section" style="margin-top:24px;">
+                        <h4 style="margin-bottom:16px;color:var(--primary-600);"><i class="fas fa-users"></i> People</h4>
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label for="create-trainer">Trainer</label>
+                                <select id="create-trainer" name="trainer_id">
+                                    <option value="">Select Trainer</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="create-trainee">Trainee</label>
+                                <select id="create-trainee" name="trainee_id">
+                                    <option value="">Select Trainee</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="create-resolution-owner">Resolution Owner</label>
+                                <select id="create-resolution-owner" name="resolution_owner_id">
+                                    <option value="">Assign Later</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="cc-modal-footer">
+                    <button type="button" class="cc-btn cc-btn-secondary" onclick="closeModal('createIssueModal')">Cancel</button>
+                    <button type="submit" class="cc-btn cc-btn-primary"><i class="fas fa-paper-plane"></i> Submit Issue</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="https://code.jquery.com/jquery-3.7.0.min.js"></script>
+    <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="static/js/api.js"></script>
+    <script src="static/js/utils.js"></script>
+    
+    <script>
+        let issuesTable;
+        let employees = [];
+        let sites = [];
+        let projects = [];
+        let currentIssue = null;
+        
+        function openModal(id) { document.getElementById(id).classList.add('active'); }
+        function closeModal(id) { document.getElementById(id).classList.remove('active'); }
+        
+        function initTable() {
+            issuesTable = $('#issues-table').DataTable(getDataTableConfig({
+                columns: [
+                    { data: 'issue_number' },
+                    { data: 'activity_details', defaultContent: '-', render: (data) => truncateText(data, 40) },
+                    { data: 'project_name', defaultContent: '-', render: (data) => truncateText(data, 25) },
+                    { data: 'site', defaultContent: '-' },
+                    { data: 'issue_type', defaultContent: '-', render: (data) => truncateText(data, 25) },
+                    { data: 'severity', render: (data) => getSeverityBadge(data) },
+                    { data: 'status', render: (data) => getStatusBadge(data) },
+                    { data: 'resolution_owner', defaultContent: '<span class="badge badge-warning">Unassigned</span>', render: (data) => data ? truncateText(data, 20) : '<span class="badge badge-warning">Unassigned</span>' },
+                    { data: 'created_at', render: (data) => formatDate(data) },
+                    { data: 'id', orderable: false, render: (data) =>
+                        `<div style="display:flex;gap:4px;">
+                            <button class="cc-btn cc-btn-primary cc-btn-icon view-issue" data-id="${data}"><i class="fas fa-eye"></i></button>
+                            <button class="cc-btn cc-btn-warning cc-btn-icon edit-issue" data-id="${data}"><i class="fas fa-edit"></i></button>
+                        </div>` }
+                ]
+            }));
+            
+            $('#issues-table').on('click', '.view-issue', async function() {
+                await viewIssue($(this).data('id'));
+            });
+            
+            $('#issues-table').on('click', '.edit-issue', async function() {
+                await openEditIssue($(this).data('id'));
+            });
+        }
+        
+        async function loadDropdownData() {
+            try {
+                // Load employees for trainer/trainee/resolution owner dropdowns
+                const empResp = await api.getEmployees({ page_size: 500 });
+                if (empResp.success && empResp.data?.items) {
+                    employees = empResp.data.items;
+                    populateEmployeeDropdowns();
+                }
+                
+                // Load sites
+                const siteResp = await api.getSites({ page_size: 200 });
+                if (siteResp.success && siteResp.data?.items) {
+                    sites = siteResp.data.items;
+                    populateSiteDropdown();
+                }
+                
+                // Load projects
+                const projResp = await api.getProjects({ page_size: 500 });
+                if (projResp.success && projResp.data?.items) {
+                    projects = projResp.data.items;
+                    populateProjectDropdown();
+                }
+            } catch (error) {
+                console.error('Failed to load dropdown data:', error);
+            }
+        }
+        
+        function populateEmployeeDropdowns() {
+            const trainerSelect = document.getElementById('create-trainer');
+            const traineeSelect = document.getElementById('create-trainee');
+            const resolutionOwnerSelect = document.getElementById('create-resolution-owner');
+            const editResolutionSelect = document.getElementById('edit-resolution-owner');
+            
+            employees.forEach(emp => {
+                const name = emp.employee_name || `${emp.first_name || ''} ${emp.last_name || ''}`.trim();
+                const createOption = `<option value="${emp.id}" data-name="${name}">${name}</option>`;
+                const editOption = `<option value="${emp.id}" data-name="${name}">${name}</option>`;
+                trainerSelect.insertAdjacentHTML('beforeend', createOption);
+                traineeSelect.insertAdjacentHTML('beforeend', createOption);
+                resolutionOwnerSelect.insertAdjacentHTML('beforeend', createOption);
+                editResolutionSelect.insertAdjacentHTML('beforeend', editOption);
+            });
+        }
+        
+        function populateSiteDropdown() {
+            const siteSelect = document.getElementById('create-site');
+            sites.forEach(site => {
+                const siteName = site.site_name || site.site_code || site.name;
+                siteSelect.insertAdjacentHTML('beforeend', 
+                    `<option value="${siteName}">${siteName}</option>`);
+            });
+        }
+        
+        function populateProjectDropdown() {
+            const projSelect = document.getElementById('create-project-name');
+            projects.forEach(proj => {
+                const projName = proj.project_name || proj.name;
+                projSelect.insertAdjacentHTML('beforeend', 
+                    `<option value="${projName}">${projName}</option>`);
+            });
+        }
+        
+        async function loadIssues(filters = {}) {
+            try {
+                showLoader();
+                const params = { page: 1, page_size: 1000, ...filters };
+                const response = await api.getIssues(params);
+                let data = [];
+                if (response.success && response.data) data = response.data.items || [];
+                
+                issuesTable.clear();
+                if (data.length > 0) issuesTable.rows.add(data);
+                issuesTable.draw();
+            } catch (error) {
+                showToast('Failed to load issues: ' + (error?.message || 'Unknown error'), 'error');
+            } finally { hideLoader(); }
+        }
+        
+        async function viewIssue(id) {
+            try {
+                showLoader();
+                const resp = await api.getIssue(id);
+                const i = resp.success ? resp.data : resp;
+                document.getElementById('issue-details').innerHTML = `
+                    <div class="detail-grid">
+                        <div class="detail-item"><span class="detail-label">Issue Number</span><span class="detail-value">${i.issue_number || '-'}</span></div>
+                        <div class="detail-item"><span class="detail-label">Status</span><span class="detail-value">${getStatusBadge(i.status)}</span></div>
+                        <div class="detail-item"><span class="detail-label">Issue Type</span><span class="detail-value">${i.issue_type || '-'}</span></div>
+                        <div class="detail-item"><span class="detail-label">Severity</span><span class="detail-value">${getSeverityBadge(i.severity)}</span></div>
+                        <div class="detail-item"><span class="detail-label">Activity Phase</span><span class="detail-value">${i.activity_phase || '-'}</span></div>
+                        <div class="detail-item"><span class="detail-label">Created</span><span class="detail-value">${formatDate(i.created_at)}</span></div>
+                        <div class="detail-divider"></div>
+                        <div class="detail-item"><span class="detail-label">Activity Details</span><span class="detail-value">${i.activity_details || '-'}</span></div>
+                        <div class="detail-item"><span class="detail-label">Project</span><span class="detail-value">${i.project_name || '-'}</span></div>
+                        <div class="detail-item"><span class="detail-label">Site</span><span class="detail-value">${i.site || '-'}</span></div>
+                        <div class="detail-item"><span class="detail-label">Segment</span><span class="detail-value">${i.segment || '-'}</span></div>
+                        <div class="detail-item"><span class="detail-label">Region</span><span class="detail-value">${i.region || '-'}</span></div>
+                        <div class="detail-item"><span class="detail-label">Requestor</span><span class="detail-value">${i.requestor || i.reported_by || '-'}</span></div>
+                        <div class="detail-divider"></div>
+                        <div class="detail-item"><span class="detail-label">Trainer</span><span class="detail-value">${i.trainer_name || '-'}</span></div>
+                        <div class="detail-item"><span class="detail-label">Trainee</span><span class="detail-value">${i.trainee_name || '-'}</span></div>
+                        <div class="detail-item"><span class="detail-label">Project Manager</span><span class="detail-value">${i.project_manager_name || '-'}</span></div>
+                        <div class="detail-item"><span class="detail-label">Transition Manager</span><span class="detail-value">${i.transition_manager_name || '-'}</span></div>
+                        <div class="detail-item"><span class="detail-label">Resolution Owner</span><span class="detail-value">${i.resolution_owner || '<span class="badge badge-warning">Unassigned</span>'}</span></div>
+                        <div class="detail-divider"></div>
+                        <div class="detail-full">
+                            <span class="detail-label">Issue Description</span>
+                            <p style="margin-top:6px;color:#334155;font-size:0.88rem;line-height:1.6;white-space:pre-wrap;">${i.issue_description || '-'}</p>
+                        </div>
+                        ${i.pm_tm_comments ? `<div class="detail-full"><span class="detail-label">PM/TM Comments</span><p style="margin-top:6px;color:#334155;font-size:0.88rem;line-height:1.6;white-space:pre-wrap;">${i.pm_tm_comments}</p></div>` : ''}
+                        ${i.resolution_owner_comments ? `<div class="detail-full"><span class="detail-label">Resolution Owner Comments</span><p style="margin-top:6px;color:#334155;font-size:0.88rem;line-height:1.6;white-space:pre-wrap;">${i.resolution_owner_comments}</p></div>` : ''}
+                    </div>`;
+                openModal('viewIssueModal');
+            } catch (error) {
+                showToast('Failed to load issue: ' + error.message, 'error');
+            } finally { hideLoader(); }
+        }
+        
+        async function createIssue(formData) {
+            try {
+                showLoader();
+                
+                // Get selected trainer/trainee/resolution owner names
+                const trainerSelect = document.getElementById('create-trainer');
+                const traineeSelect = document.getElementById('create-trainee');
+                const resolutionOwnerSelect = document.getElementById('create-resolution-owner');
+                
+                if (formData.trainer_id) {
+                    const trainerOption = trainerSelect.querySelector(`option[value="${formData.trainer_id}"]`);
+                    formData.trainer_name = trainerOption?.dataset?.name || '';
+                }
+                if (formData.trainee_id) {
+                    const traineeOption = traineeSelect.querySelector(`option[value="${formData.trainee_id}"]`);
+                    formData.trainee_name = traineeOption?.dataset?.name || '';
+                }
+                if (formData.resolution_owner_id) {
+                    const ownerOption = resolutionOwnerSelect.querySelector(`option[value="${formData.resolution_owner_id}"]`);
+                    formData.resolution_owner = ownerOption?.dataset?.name || '';
+                }
+                
+                const response = await api.createIssue(formData);
+                
+                if (response.success) {
+                    showToast(`Issue ${response.data.issue_number} created successfully!`, 'success');
+                    closeModal('createIssueModal');
+                    document.getElementById('create-issue-form').reset();
+                    loadIssues();
+                } else {
+                    throw new Error(response.message || 'Failed to create issue');
+                }
+            } catch (error) {
+                showToast('Failed to create issue: ' + (error.message || error), 'error');
+            } finally {
+                hideLoader();
+            }
+        }
+        
+        document.getElementById('apply-filters').addEventListener('click', () => {
+            const filters = {};
+            const status = document.getElementById('status-filter').value;
+            if (status) filters.status = status;
+            const severity = document.getElementById('severity-filter').value;
+            if (severity) filters.severity = severity;
+            const type = document.getElementById('type-filter').value;
+            if (type) filters.issue_type = type;
+            loadIssues(filters);
+        });
+        
+        document.getElementById('reset-filters').addEventListener('click', () => {
+            document.getElementById('status-filter').value = '';
+            document.getElementById('severity-filter').value = '';
+            document.getElementById('type-filter').value = '';
+            loadIssues();
+        });
+        
+        document.getElementById('export-excel').addEventListener('click', async () => {
+            try {
+                showLoader();
+                const filters = {};
+                const status = document.getElementById('status-filter').value;
+                const severity = document.getElementById('severity-filter').value;
+                const type = document.getElementById('type-filter').value;
+                if (status) filters.status = status;
+                if (severity) filters.severity = severity;
+                if (type) filters.issue_type = type;
+                const response = await api.getIssues({ page: 1, page_size: 99999, ...filters });
+                const data = (response.success && response.data) ? response.data.items || [] : [];
+                exportDataToExcel(
+                    data,
+                    [
+                        { key: 'issue_number', label: 'Issue #' },
+                        { key: 'issue_type', label: 'Issue Type' },
+                        { key: 'severity', label: 'Severity' },
+                        { key: 'activity_phase', label: 'Activity Phase' },
+                        { key: 'status', label: 'Status' },
+                        { key: 'site', label: 'Site' },
+                        { key: 'region', label: 'Region' },
+                        { key: 'project_name', label: 'Project' },
+                        { key: 'trainer_name', label: 'Trainer' },
+                        { key: 'trainee_name', label: 'Trainee' },
+                        { key: 'requestor', label: 'Reported By' },
+                        { key: 'issue_description', label: 'Description' },
+                        { key: 'created_at', label: 'Created At', formatter: v => v ? new Date(v).toLocaleDateString() : '' }
+                    ],
+                    'WT_Issues'
+                );
+                if (data.length) showToast(`Exported ${data.length} records`, 'success');
+            } catch (e) {
+                showToast('Export failed: ' + e.message, 'error');
+            } finally { hideLoader(); }
+        });
+        
+        // Create Issue button
+        document.getElementById('create-issue-btn').addEventListener('click', () => {
+            openModal('createIssueModal');
+        });
+        
+        // Create Issue form submit
+        document.getElementById('create-issue-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const form = e.target;
+            const formData = {
+                issue_type: form.issue_type.value,
+                activity_phase: form.activity_phase.value,
+                severity: form.severity.value,
+                site: form.site.value,
+                issue_description: form.issue_description.value,
+                project_name: form.project_name.value,
+                activity_details: form.activity_details.value,
+                segment: form.segment.value,
+                region: form.region.value,
+                trainer_id: form.trainer_id.value ? parseInt(form.trainer_id.value) : null,
+                trainee_id: form.trainee_id.value ? parseInt(form.trainee_id.value) : null,
+                resolution_owner_id: form.resolution_owner_id.value ? parseInt(form.resolution_owner_id.value) : null,
+            };
+            await createIssue(formData);
+        });
+        
+        // ══════════════════════════════════════════════════════════════
+        // EDIT ISSUE / ASSIGN RESOLUTION OWNER
+        // ══════════════════════════════════════════════════════════════
+        async function openEditIssue(id) {
+            try {
+                showLoader();
+                const resp = await api.getIssue(id);
+                if (!resp.success) throw new Error('Failed to load issue');
+                currentIssue = resp.data;
+                
+                // Populate form
+                document.getElementById('edit-issue-id').value = currentIssue.id;
+                document.getElementById('edit-status').value = currentIssue.status || 'Open';
+                document.getElementById('edit-resolution-owner').value = currentIssue.resolution_owner_id || '';
+                document.getElementById('edit-pm-tm-comments').value = currentIssue.pm_tm_comments || '';
+                document.getElementById('edit-resolution-comments').value = currentIssue.resolution_owner_comments || '';
+                
+                openModal('editIssueModal');
+            } catch (error) {
+                showToast('Failed to load issue: ' + error.message, 'error');
+            } finally { hideLoader(); }
+        }
+        
+        async function updateIssue(formData) {
+            try {
+                showLoader();
+                
+                // Get resolution owner name from dropdown
+                if (formData.resolution_owner_id) {
+                    const editResSelect = document.getElementById('edit-resolution-owner');
+                    const ownerOption = editResSelect.querySelector(`option[value="${formData.resolution_owner_id}"]`);
+                    formData.resolution_owner = ownerOption?.dataset?.name || ownerOption?.textContent || '';
+                } else {
+                    formData.resolution_owner = null;
+                }
+                
+                const response = await api.updateIssue(currentIssue.id, formData);
+                
+                if (response.success) {
+                    showToast('Issue updated successfully!', 'success');
+                    closeModal('editIssueModal');
+                    currentIssue = null;
+                    loadIssues();
+                } else {
+                    throw new Error(response.message || 'Failed to update issue');
+                }
+            } catch (error) {
+                showToast('Failed to update issue: ' + (error.message || error), 'error');
+            } finally { hideLoader(); }
+        }
+        
+        // Edit Issue form submit
+        document.getElementById('edit-issue-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const form = e.target;
+            const formData = {
+                status: form.status.value,
+                resolution_owner_id: form.resolution_owner_id.value ? parseInt(form.resolution_owner_id.value) : null,
+                pm_tm_comments: form.pm_tm_comments.value,
+                resolution_owner_comments: form.resolution_owner_comments.value,
+            };
+            await updateIssue(formData);
+        });
+        
+        initTable();
+        loadDropdownData();
+        loadIssues();
+    </script>
+</body>
+</html>

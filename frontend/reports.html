@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reports - Controllership Central</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="static/css/app.css">
+</head>
+<body>
+    <!-- Sidebar -->
+    <aside class="cc-sidebar">
+        <div class="cc-sidebar-brand">
+            <h2><span class="brand-icon"><i class="fas fa-chart-line"></i></span> Controllership Central</h2>
+            <p>GFSS Operations</p>
+        </div>
+        <nav class="cc-sidebar-nav">
+            <div class="nav-section">
+                <span class="nav-section-label">Overview</span>
+                <a href="dashboard.html"><i class="fas fa-grid-2"></i> Dashboard</a>
+            </div>
+            <div class="nav-section">
+                <span class="nav-section-label">Activities</span>
+                <a href="activities.html"><i class="fas fa-tasks"></i> Activities</a>
+                <a href="master-data.html"><i class="fas fa-database"></i> Master Data</a>
+            </div>
+            <div class="nav-section">
+                <span class="nav-section-label">Work Transitions</span>
+                <a href="work-transitions.html"><i class="fas fa-right-left"></i> Work Transitions</a>
+                <a href="issues.html" class="nav-sub-item"><i class="fas fa-circle-exclamation"></i> Work Transition Issue Log</a>
+            </div>
+            <div class="nav-section">
+                <span class="nav-section-label">Operations</span>
+                <a href="mec.html"><i class="fas fa-calendar-check"></i> Month End Checklist</a>
+                <a href="requests.html"><i class="fas fa-file-pen"></i> Update Requests</a>
+            </div>
+            <div class="nav-section">
+                <span class="nav-section-label">Insights</span>
+                <a href="reports.html" class="active"><i class="fas fa-chart-column"></i> Reports</a>
+            </div>
+            <div class="nav-section">
+                <span class="nav-section-label">Administration</span>
+                <a href="admin.html"><i class="fas fa-gear"></i> Admin Operations</a>
+            </div>
+        </nav>
+        <div class="cc-sidebar-user">
+            <div class="user-avatar" id="sidebar-avatar">A</div>
+            <div class="user-info">
+                <span class="user-name" id="sidebar-name">Loading...</span>
+                <span class="user-email" id="sidebar-email">user@eaton.com</span>
+            </div>
+        </div>
+        <div class="cc-sidebar-footer">
+            <a href="#" id="logout-btn"><i class="fas fa-arrow-right-from-bracket"></i> Sign Out</a>
+        </div>
+    </aside>
+
+    <div class="cc-main">
+        <header class="cc-header">
+            <div class="cc-header-title">
+                <h1><i class="fas fa-chart-column"></i> Reports & Analytics</h1>
+            </div>
+            <div class="cc-header-user">
+                <div class="user-meta" style="text-align:right;">
+                    <span class="user-name" id="user-name">Loading...</span>
+                    <span class="user-email" id="user-email">user@eaton.com</span>
+                </div>
+                <div class="user-avatar" id="user-avatar">A</div>
+            </div>
+        </header>
+
+        <main class="cc-content fade-in">
+            <!-- KPI Summary -->
+            <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:14px;margin-bottom:24px;">
+                <div class="stat-card">
+                    <div>
+                        <div class="stat-label">Total Activities</div>
+                        <div class="stat-value" id="rpt-total-act">-</div>
+                    </div>
+                    <div class="stat-icon indigo"><i class="fas fa-tasks"></i></div>
+                </div>
+                <div class="stat-card">
+                    <div>
+                        <div class="stat-label">Active</div>
+                        <div class="stat-value" id="rpt-active">-</div>
+                    </div>
+                    <div class="stat-icon emerald"><i class="fas fa-check-circle"></i></div>
+                </div>
+                <div class="stat-card">
+                    <div>
+                        <div class="stat-label">Critical</div>
+                        <div class="stat-value" id="rpt-critical">-</div>
+                    </div>
+                    <div class="stat-icon red"><i class="fas fa-bolt"></i></div>
+                </div>
+                <div class="stat-card">
+                    <div>
+                        <div class="stat-label">Month End</div>
+                        <div class="stat-value" id="rpt-mec">-</div>
+                    </div>
+                    <div class="stat-icon amber"><i class="fas fa-calendar-check"></i></div>
+                </div>
+                <div class="stat-card">
+                    <div>
+                        <div class="stat-label">Total Issues</div>
+                        <div class="stat-value" id="rpt-issues">-</div>
+                    </div>
+                    <div class="stat-icon pink"><i class="fas fa-exclamation-circle"></i></div>
+                </div>
+            </div>
+
+            <!-- Charts Row 1 -->
+            <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:16px;margin-bottom:24px;">
+                <div class="cc-card">
+                    <div class="cc-card-header">
+                        <h3><i class="fas fa-chart-pie" style="color:var(--primary-500);"></i> Activities by Region</h3>
+                    </div>
+                    <div class="cc-card-body" style="height:300px;">
+                        <canvas id="regionChart"></canvas>
+                    </div>
+                </div>
+                <div class="cc-card">
+                    <div class="cc-card-header">
+                        <h3><i class="fas fa-chart-bar" style="color:var(--accent-500);"></i> Activities by Status</h3>
+                    </div>
+                    <div class="cc-card-body" style="height:300px;">
+                        <canvas id="statusChart"></canvas>
+                    </div>
+                </div>
+            </div>
+            <!-- Charts Row 2 -->
+            <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:16px;margin-bottom:24px;">
+                <div class="cc-card">
+                    <div class="cc-card-header">
+                        <h3><i class="fas fa-chart-bar" style="color:var(--danger-500);"></i> Issues by Severity</h3>
+                    </div>
+                    <div class="cc-card-body" style="height:300px;">
+                        <canvas id="severityChart"></canvas>
+                    </div>
+                </div>
+                <div class="cc-card">
+                    <div class="cc-card-header">
+                        <h3><i class="fas fa-chart-bar" style="color:var(--primary-500);"></i> Issues by Status</h3>
+                    </div>
+                    <div class="cc-card-body" style="height:300px;">
+                        <canvas id="issueStatusChart"></canvas>
+                    </div>
+                </div>
+            </div>
+            <!-- Charts Row 3 -->
+            <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:16px;margin-bottom:24px;">
+                <div class="cc-card">
+                    <div class="cc-card-header">
+                        <h3><i class="fas fa-chart-pie" style="color:var(--info-500);"></i> Activities by Phase</h3>
+                    </div>
+                    <div class="cc-card-body" style="height:300px;">
+                        <canvas id="phaseChart"></canvas>
+                    </div>
+                </div>
+                <div class="cc-card">
+                    <div class="cc-card-header">
+                        <h3><i class="fas fa-chart-bar" style="color:var(--warning-500);"></i> Top 10 Sites by Activity Count</h3>
+                    </div>
+                    <div class="cc-card-body" style="height:300px;">
+                        <canvas id="siteChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <script src="static/js/api.js"></script>
+    <script src="static/js/utils.js"></script>
+    <script>
+        const COLORS = ['#6366f1','#06b6d4','#f59e0b','#10b981','#ef4444','#8b5cf6','#ec4899','#14b8a6','#f97316','#64748b'];
+
+        function makeChart(canvasId, type, labels, data, colors, label) {
+            const ctx = document.getElementById(canvasId);
+            if (!ctx) return;
+            return new Chart(ctx, {
+                type: type,
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: label || '',
+                        data: data,
+                        backgroundColor: colors || COLORS.slice(0, labels.length),
+                        borderWidth: 0,
+                        borderRadius: type === 'bar' ? 6 : 0,
+                        hoverOffset: type === 'doughnut' ? 6 : 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: type === 'doughnut' ? 'bottom' : 'top',
+                            display: type === 'doughnut',
+                            labels: { padding: 14, usePointStyle: true, font: { size: 11 } }
+                        }
+                    },
+                    ...(type === 'doughnut' ? { cutout: '60%' } : {
+                        scales: {
+                            y: { beginAtZero: true, grid: { color: '#f1f5f9' } },
+                            x: { grid: { display: false } }
+                        }
+                    })
+                }
+            });
+        }
+
+        async function loadReports() {
+            try {
+                showLoader();
+                const [actResp, dashResp] = await Promise.all([
+                    api.getActivitySummary(),
+                    api.getDashboardStats()
+                ]);
+                const act = actResp.success ? actResp.data : {};
+                const dash = dashResp.success ? dashResp.data : {};
+
+                // KPIs
+                document.getElementById('rpt-total-act').textContent = (act.total_activities || 0).toLocaleString();
+                document.getElementById('rpt-active').textContent = (act.active_activities || 0).toLocaleString();
+                document.getElementById('rpt-critical').textContent = (act.critical_activities || 0).toLocaleString();
+                document.getElementById('rpt-mec').textContent = (act.month_end_activities || 0).toLocaleString();
+                document.getElementById('rpt-issues').textContent = (dash.kpi?.total_issues || 0).toLocaleString();
+
+                // Activities by Region (doughnut)
+                const regionData = act.by_region || dash.charts?.activities_by_region || {};
+                if (Object.keys(regionData).length)
+                    makeChart('regionChart', 'doughnut', Object.keys(regionData), Object.values(regionData), null, 'Activities');
+
+                // Activities by Status (bar)
+                const statusData = act.by_status || dash.charts?.activities_by_status || {};
+                const statusColors = Object.keys(statusData).map(s =>
+                    s === 'Active' ? '#10b981' : s === 'Inactive' ? '#94a3b8' : s === 'Pending' ? '#f59e0b' : '#6366f1');
+                if (Object.keys(statusData).length)
+                    makeChart('statusChart', 'bar', Object.keys(statusData), Object.values(statusData), statusColors, 'Activities');
+
+                // Issues by Severity (bar)
+                const sevData = dash.charts?.issues_by_severity || {};
+                const sevColors = Object.keys(sevData).map(s =>
+                    s === 'High' ? '#ef4444' : s === 'Medium' ? '#f59e0b' : s === 'Low' ? '#10b981' : '#6366f1');
+                if (Object.keys(sevData).length)
+                    makeChart('severityChart', 'bar', Object.keys(sevData), Object.values(sevData), sevColors, 'Issues');
+
+                // Issues by Status (bar)
+                const iStatData = dash.charts?.issues_by_status || {};
+                const iStatColors = Object.keys(iStatData).map(s =>
+                    s === 'Open' ? '#ef4444' : s === 'In Progress' ? '#f59e0b' : s === 'Closed' ? '#10b981' : '#6366f1');
+                if (Object.keys(iStatData).length)
+                    makeChart('issueStatusChart', 'bar', Object.keys(iStatData), Object.values(iStatData), iStatColors, 'Issues');
+
+                // Activities by Phase (doughnut)
+                const phaseData = act.by_phase || {};
+                if (Object.keys(phaseData).length)
+                    makeChart('phaseChart', 'doughnut', Object.keys(phaseData), Object.values(phaseData), null, 'Activities');
+
+                // Top 10 Sites - fetch from activities with grouping
+                try {
+                    const siteResp = await api.request('/activities?page=1&page_size=1');
+                    // We'll compute top sites from dashboard data - use a simple approach
+                    // Fetch top sites from a dedicated endpoint or approximate
+                } catch(e) { /* skip */ }
+
+            } catch (error) {
+                console.error('Reports load error:', error);
+                showToast('Failed to load reports: ' + error.message, 'error');
+            } finally {
+                hideLoader();
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', loadReports);
+    </script>
+</body>
+</html>
