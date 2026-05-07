@@ -7,6 +7,27 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/jquery.dataTables.min.css">
     <link rel="stylesheet" href="static/css/app.css">
+    <style>
+        .field-update-card {
+            border: 1px solid var(--secondary-200); border-radius: 8px; padding: 14px;
+            margin-bottom: 12px; background: var(--secondary-50); animation: fieldFadeIn 0.2s ease;
+        }
+        .field-update-card .field-header {
+            font-size: 12px; font-weight: 600; color: var(--secondary-700);
+            text-transform: uppercase; letter-spacing: 0.03em; margin-bottom: 10px;
+            display: flex; align-items: center; gap: 6px;
+        }
+        .field-update-card .field-header i { color: var(--primary-500); font-size: 11px; }
+        .field-update-card .field-row { display: grid; grid-template-columns: 1fr 24px 1fr; gap: 10px; align-items: end; }
+        .field-update-card .field-row .arrow-icon { text-align: center; color: var(--primary-500); font-size: 14px; padding-bottom: 12px; }
+        .field-update-card .field-label { font-size: 11px; color: var(--secondary-500); margin-bottom: 4px; display: block; }
+        .field-update-card input[readonly], .field-update-card select[disabled] {
+            background: #fff; border: 1px solid var(--secondary-200); color: var(--secondary-600);
+            cursor: not-allowed; opacity: 0.85;
+        }
+        @keyframes fieldFadeIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: translateY(0); } }
+        @media (max-width: 768px) { .field-update-card .field-row { grid-template-columns: 1fr; } .field-update-card .field-row .arrow-icon { display: none; } }
+    </style>
 </head>
 <body>
     <!-- Sidebar -->
@@ -274,23 +295,14 @@
 
                     <!-- Fields to Update -->
                     <div class="form-section" style="margin-top:20px;">
-                        <h4 style="margin-bottom:12px;color:var(--primary-600);"><i class="fas fa-edit"></i> Specify Fields Requiring Update</h4>
+                        <h4 style="margin-bottom:12px;color:var(--primary-600);"><i class="fas fa-edit"></i> Select Fields Requiring Update</h4>
                         <div class="form-group">
-                            <label>Select Fields to Update <span style="font-size:0.75rem;color:#64748b;">(select all that apply)</span></label>
-                            <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:12px;background:#f8fafc;border-radius:8px;border:1px solid #e2e8f0;">
-                                <label class="checkbox-label"><input type="checkbox" name="fields_to_update" value="Owner/Ownership"> Owner/Ownership</label>
-                                <label class="checkbox-label"><input type="checkbox" name="fields_to_update" value="Site/Location"> Site/Location</label>
-                                <label class="checkbox-label"><input type="checkbox" name="fields_to_update" value="Region/Segment"> Region/Segment</label>
-                                <label class="checkbox-label"><input type="checkbox" name="fields_to_update" value="Activity Description"> Activity Description</label>
-                                <label class="checkbox-label"><input type="checkbox" name="fields_to_update" value="Activity Type"> Activity Type</label>
-                                <label class="checkbox-label"><input type="checkbox" name="fields_to_update" value="SOP Link"> SOP Link</label>
-                                <label class="checkbox-label"><input type="checkbox" name="fields_to_update" value="Frequency"> Frequency</label>
-                                <label class="checkbox-label"><input type="checkbox" name="fields_to_update" value="Time Estimate"> Time Estimate</label>
-                                <label class="checkbox-label"><input type="checkbox" name="fields_to_update" value="Status"> Status</label>
-                                <label class="checkbox-label"><input type="checkbox" name="fields_to_update" value="Month End Flag"> Month End Flag</label>
-                                <label class="checkbox-label"><input type="checkbox" name="fields_to_update" value="Critical Flag"> Critical Flag</label>
-                                <label class="checkbox-label"><input type="checkbox" name="fields_to_update" value="Other"> Other (specify below)</label>
-                            </div>
+                            <label>Check one or more fields <span style="font-size:0.75rem;color:#64748b;">(each selected field will show Current &amp; Expected values)</span></label>
+                            <div id="issue-fields-checkboxes" style="display:flex;flex-wrap:wrap;gap:8px;padding:12px;background:#f8fafc;border-radius:8px;border:1px solid #e2e8f0;"></div>
+                        </div>
+                        <!-- Dynamic field update cards rendered here -->
+                        <div id="issue-field-updates-container" style="margin-top:14px;">
+                            <p style="color:var(--secondary-400);font-size:13px;text-align:center;padding:16px 0;">Select fields above to specify current and expected values</p>
                         </div>
                     </div>
 
@@ -298,14 +310,6 @@
                     <div class="form-section" style="margin-top:20px;">
                         <h4 style="margin-bottom:12px;color:var(--primary-600);"><i class="fas fa-comment-dots"></i> Details</h4>
                         <div class="form-group">
-                            <label>Current Value <span style="font-size:0.75rem;color:#64748b;">(what is currently showing)</span></label>
-                            <textarea id="issue-current-value" name="current_value" rows="2" placeholder="Describe the current/incorrect value..."></textarea>
-                        </div>
-                        <div class="form-group" style="margin-top:12px;">
-                            <label>Expected/Correct Value <span style="font-size:0.75rem;color:#64748b;">(what it should be)</span></label>
-                            <textarea id="issue-expected-value" name="expected_value" rows="2" placeholder="Describe the expected/correct value..."></textarea>
-                        </div>
-                        <div class="form-group" style="margin-top:12px;">
                             <label>Detailed Description / Reason <span class="required">*</span></label>
                             <textarea id="issue-description" name="issue_description" rows="4" required placeholder="Explain the issue in detail, why this change is needed..."></textarea>
                         </div>
@@ -545,6 +549,88 @@
         // ═══════════════════════════════════════════════════════════════
         let selectedActivity = null;
         let activitiesCache = [];
+
+        // ─── Activity fields available for update requests ───
+        const activityUpdateFields = [
+            'first_owner', 'site_name', 'region', 'segment', 'activity_description',
+            'activity_type', 'sop_link', 'frequency', 'status', 'is_month_end',
+            'is_critical', 'second_owner', 'controller_name', 'current_team_owner',
+            'activity_location', 'total_estimated_time', 'control_id', 'employee_id'
+        ];
+
+        // ─── Dropdown options for choice columns ───
+        const activityFieldDropdownOptions = {
+            region: ['Africa', 'Asia Pac', 'Europe', 'Middle East', 'N/A', 'North America', 'South America'],
+            segment: ['MGNA', 'AEROSPACE', 'ES AMERICAS PCS', 'ES AMERICAS ARS', 'ES AMERICAS ESS', 'ESA HQ', 'GEIS', 'CORPORATE', 'ELECTRICAL GLOBAL', 'VEHICLE', 'eMOBILITY', 'N/A', 'ELECTRICAL AMERICAS', 'ES AMERICAS', 'HYDRAULICS'],
+            frequency: ['Annual', 'Daily', 'Monthly', 'On Demand', 'Quarterly', 'Semi-Annual', 'Weekly', 'Yearly'],
+            status: ['Active', 'Inactive', 'Completed', 'On Hold'],
+            is_month_end: ['Yes', 'No'],
+            is_critical: ['Yes', 'No'],
+            activity_type: ['Accounting', 'Analysis', 'Close', 'Compliance', 'Control', 'Interco', 'JDE / SAP', 'Reporting', 'Tax', 'Treasury'],
+            activity_location: ['NAC', 'COS', 'IND', 'PUN', 'N/A'],
+        };
+
+        // Build field checkboxes when modal opens
+        function buildIssueFieldCheckboxes() {
+            const container = document.getElementById('issue-fields-checkboxes');
+            container.innerHTML = activityUpdateFields.map(f => {
+                const label = f.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+                return `<label style="display:flex;align-items:center;gap:4px;font-size:12px;padding:6px 10px;background:#fff;border:1px solid var(--secondary-200);border-radius:6px;cursor:pointer;transition:all 0.15s;">
+                    <input type="checkbox" name="issue_update_fields" value="${f}" onchange="renderIssueFieldCards()"> ${label}
+                </label>`;
+            }).join('');
+        }
+
+        // Render per-field Current/Expected cards based on checked fields
+        function renderIssueFieldCards() {
+            const container = document.getElementById('issue-field-updates-container');
+            const checked = [...document.querySelectorAll('input[name="issue_update_fields"]:checked')].map(cb => cb.value);
+
+            if (checked.length === 0) {
+                container.innerHTML = '<p style="color:var(--secondary-400);font-size:13px;text-align:center;padding:16px 0;">Select fields above to specify current and expected values</p>';
+                return;
+            }
+
+            container.innerHTML = checked.map(field => {
+                const label = field.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+                let currentVal = '';
+                if (selectedActivity) {
+                    // For boolean-like fields, convert true/false to Yes/No
+                    if (field === 'is_month_end' || field === 'is_critical') {
+                        currentVal = selectedActivity[field] ? 'Yes' : (selectedActivity[field] === false ? 'No' : '');
+                    } else {
+                        currentVal = selectedActivity[field] || '';
+                    }
+                }
+                const hasDropdown = activityFieldDropdownOptions[field] && activityFieldDropdownOptions[field].length > 0;
+
+                let newValueInput;
+                if (hasDropdown) {
+                    const options = activityFieldDropdownOptions[field];
+                    newValueInput = `<select name="new_val_${field}" class="new-value-input" required>
+                        <option value="">-- Select --</option>
+                        ${options.map(opt => `<option value="${opt}">${opt}</option>`).join('')}
+                    </select>`;
+                } else {
+                    newValueInput = `<input type="text" name="new_val_${field}" class="new-value-input" placeholder="Enter expected value..." required>`;
+                }
+
+                return `<div class="field-update-card">
+                    <div class="field-header"><i class="fas fa-pen-to-square"></i> ${label}</div>
+                    <div class="field-row">
+                        <div>
+                            <span class="field-label">Current Value</span>
+                            <input type="text" value="${String(currentVal).replace(/"/g, '&quot;')}" readonly>
+                        </div>
+                        <div class="arrow-icon"><i class="fas fa-arrow-right"></i></div>
+                        <div>
+                            <span class="field-label">Expected / Correct Value</span>
+                            ${newValueInput}
+                        </div>
+                    </div>
+                </div>`;
+            }).join('');
+        }
         
         // Load activities for dropdown
         async function loadActivitiesForDropdown() {
@@ -617,6 +703,10 @@
             document.getElementById('issue-file-name').textContent = '';
             clearActivityCard();
             
+            // Build field checkboxes and clear field cards
+            buildIssueFieldCheckboxes();
+            document.getElementById('issue-field-updates-container').innerHTML = '<p style="color:var(--secondary-400);font-size:13px;text-align:center;padding:16px 0;">Select fields above to specify current and expected values</p>';
+            
             // Get activity data from table row or fetch it
             const rowData = $('#activities-table').DataTable().row($(this).closest('tr')).data();
             if (rowData) {
@@ -666,19 +756,44 @@
                 return;
             }
             
-            // Get selected fields to update
-            const fieldsToUpdate = Array.from(form.querySelectorAll('input[name="fields_to_update"]:checked'))
-                .map(cb => cb.value)
-                .join(', ');
+            // Get selected fields to update and gather per-field values
+            const selectedFields = Array.from(form.querySelectorAll('input[name="issue_update_fields"]:checked')).map(cb => cb.value);
             
-            // Build form data - use hidden inputs which are already populated
+            if (selectedFields.length === 0) {
+                showToast('Please select at least one field to update', 'error');
+                return;
+            }
+
+            // Collect current and expected values per field
+            const currentValues = {};
+            const newValues = {};
+            for (const field of selectedFields) {
+                if (selectedActivity) {
+                    if (field === 'is_month_end' || field === 'is_critical') {
+                        currentValues[field] = selectedActivity[field] ? 'Yes' : (selectedActivity[field] === false ? 'No' : '');
+                    } else {
+                        currentValues[field] = selectedActivity[field] || '';
+                    }
+                } else {
+                    currentValues[field] = '';
+                }
+                const input = form.querySelector(`[name="new_val_${field}"]`);
+                if (!input || !input.value.trim()) {
+                    const label = field.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+                    showToast(`Please provide an expected value for "${label}"`, 'error');
+                    return;
+                }
+                newValues[field] = input.value.trim();
+            }
+            
+            // Build form data
             const fd = new FormData();
             fd.append('activity_id', form.activity_id.value);
             fd.append('request_category', form.request_category.value);
             fd.append('priority', form.priority.value);
-            fd.append('fields_to_update', fieldsToUpdate);
-            fd.append('current_value', form.current_value.value || '');
-            fd.append('expected_value', form.expected_value.value || '');
+            fd.append('fields_to_update', JSON.stringify(selectedFields));
+            fd.append('current_value', JSON.stringify(currentValues));
+            fd.append('expected_value', JSON.stringify(newValues));
             fd.append('issue_description', form.issue_description.value);
             
             // Include activity reference keys from hidden inputs (already populated)

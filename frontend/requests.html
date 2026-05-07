@@ -283,6 +283,11 @@
                             <label>Expected Value</label>
                             <span id="detail-expected">-</span>
                         </div>
+                        <!-- Per-field change cards (for structured JSON updates) -->
+                        <div id="detail-field-changes-container" style="grid-column: 1 / -1; display:none;">
+                            <label style="margin-bottom:8px;display:block;">Field Changes</label>
+                            <div id="detail-field-changes"></div>
+                        </div>
                         <div class="info-item" id="detail-file-container">
                             <label>Uploaded File</label>
                             <span id="detail-file">-</span>
@@ -761,8 +766,63 @@
             
             const currentContainer = document.getElementById('detail-current-container');
             const expectedContainer = document.getElementById('detail-expected-container');
-            if (row.current_value) { document.getElementById('detail-current').textContent = row.current_value; currentContainer.style.display = 'block'; } else { currentContainer.style.display = 'none'; }
-            if (row.expected_value) { document.getElementById('detail-expected').textContent = row.expected_value; expectedContainer.style.display = 'block'; } else { expectedContainer.style.display = 'none'; }
+            const fieldChangesContainer = document.getElementById('detail-field-changes-container');
+            const fieldChangesDiv = document.getElementById('detail-field-changes');
+            
+            // Check if current/expected values are JSON objects (per-field structured data)
+            let isStructured = false;
+            let currentObj = null;
+            let expectedObj = null;
+            
+            if (row.current_value && typeof row.current_value === 'object' && !row.current_value._raw) {
+                isStructured = true;
+                currentObj = row.current_value;
+                expectedObj = row.expected_value || {};
+            } else if (row.current_value && typeof row.current_value === 'string') {
+                try {
+                    const parsed = JSON.parse(row.current_value);
+                    if (typeof parsed === 'object' && !parsed._raw) {
+                        isStructured = true;
+                        currentObj = parsed;
+                        expectedObj = row.expected_value ? (typeof row.expected_value === 'string' ? JSON.parse(row.expected_value) : row.expected_value) : {};
+                    }
+                } catch(e) { /* not JSON, use plain display */ }
+            }
+            
+            if (isStructured && currentObj && Object.keys(currentObj).length > 0) {
+                // Render per-field change cards
+                currentContainer.style.display = 'none';
+                expectedContainer.style.display = 'none';
+                fieldChangesContainer.style.display = 'block';
+                
+                fieldChangesDiv.innerHTML = Object.keys(currentObj).map(field => {
+                    const label = field.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+                    const curr = currentObj[field] || '<em style="color:#94a3b8;">empty</em>';
+                    const exp = expectedObj[field] || '<em style="color:#94a3b8;">not specified</em>';
+                    return `<div style="display:grid;grid-template-columns:1fr 24px 1fr;gap:8px;align-items:center;padding:10px 14px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;margin-bottom:8px;">
+                        <div>
+                            <div style="font-size:10px;color:#64748b;text-transform:uppercase;letter-spacing:0.3px;margin-bottom:2px;">${label} (Current)</div>
+                            <div style="font-size:13px;color:#374151;font-weight:500;">${curr}</div>
+                        </div>
+                        <div style="text-align:center;color:#6366f1;"><i class="fas fa-arrow-right"></i></div>
+                        <div>
+                            <div style="font-size:10px;color:#059669;text-transform:uppercase;letter-spacing:0.3px;margin-bottom:2px;">${label} (Expected)</div>
+                            <div style="font-size:13px;color:#065f46;font-weight:600;">${exp}</div>
+                        </div>
+                    </div>`;
+                }).join('');
+            } else {
+                // Plain text display (legacy format)
+                fieldChangesContainer.style.display = 'none';
+                if (row.current_value && typeof row.current_value === 'string' && row.current_value !== '{}') {
+                    document.getElementById('detail-current').textContent = row.current_value;
+                    currentContainer.style.display = 'block';
+                } else { currentContainer.style.display = 'none'; }
+                if (row.expected_value && typeof row.expected_value === 'string' && row.expected_value !== '{}') {
+                    document.getElementById('detail-expected').textContent = row.expected_value;
+                    expectedContainer.style.display = 'block';
+                } else { expectedContainer.style.display = 'none'; }
+            }
             
             const fileContainer = document.getElementById('detail-file-container');
             if (row.uploaded_file_path) {

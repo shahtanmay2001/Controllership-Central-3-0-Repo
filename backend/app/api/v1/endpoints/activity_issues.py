@@ -4,6 +4,7 @@ Handles issue reporting from the Activities page.
 Creates entries in both issue_log AND cr_update_requests for unified tracking.
 """
 import os
+import json
 import uuid
 import logging
 from datetime import datetime
@@ -96,15 +97,41 @@ async def report_activity_issue(
             
             file_path = safe_filename  # Store relative path
         
-        # Build description with details
-        full_description = f"Category: {request_category}\n"
+        # Parse JSON fields (sent as JSON strings from frontend)
+        parsed_fields = []
+        parsed_current = {}
+        parsed_expected = {}
+        
         if fields_to_update:
-            full_description += f"Fields to Update: {fields_to_update}\n"
+            try:
+                parsed_fields = json.loads(fields_to_update)
+            except (json.JSONDecodeError, TypeError):
+                # Fallback: comma-separated string (backward compat)
+                parsed_fields = [f.strip() for f in fields_to_update.split(",") if f.strip()]
+        
         if current_value:
-            full_description += f"Current Value: {current_value}\n"
+            try:
+                parsed_current = json.loads(current_value)
+            except (json.JSONDecodeError, TypeError):
+                parsed_current = {"_raw": current_value}
+        
         if expected_value:
-            full_description += f"Expected Value: {expected_value}\n"
-        full_description += f"\nDescription:\n{issue_description}"
+            try:
+                parsed_expected = json.loads(expected_value)
+            except (json.JSONDecodeError, TypeError):
+                parsed_expected = {"_raw": expected_value}
+        
+        # Build description with per-field details
+        full_description = f"Category: {request_category}\n"
+        if parsed_fields:
+            full_description += f"Fields to Update: {', '.join(parsed_fields)}\n\n"
+            for field in parsed_fields:
+                label = field.replace('_', ' ').title()
+                curr = parsed_current.get(field, '') if isinstance(parsed_current, dict) else ''
+                exp = parsed_expected.get(field, '') if isinstance(parsed_expected, dict) else ''
+                full_description += f"• {label}: \"{curr}\" → \"{exp}\"\n"
+            full_description += "\n"
+        full_description += f"Description:\n{issue_description}"
         
         # Create Issue Log entry
         issue = IssueLog(
@@ -131,9 +158,9 @@ async def report_activity_issue(
         # Build requested changes JSON - include all activity primary key/reference fields
         requested_changes = {
             "category": request_category,
-            "fields_to_update": fields_to_update.split(", ") if fields_to_update else [],
-            "current_value": current_value,
-            "expected_value": expected_value,
+            "fields_to_update": parsed_fields,
+            "current_value": parsed_current,
+            "expected_value": parsed_expected,
             "linked_issue_number": issue_number,
             # Activity primary keys and identifiers for mapping
             "activity_id": activity_id,
