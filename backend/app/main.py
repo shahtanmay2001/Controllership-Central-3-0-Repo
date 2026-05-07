@@ -1395,6 +1395,563 @@ async def mec_summary(
     }}
 
 
+# ════════════════════════════════════════════════════════════════
+# ─── ADVANCED ANALYTICS / PROMPT-DRIVEN REPORTS ENGINE ─────────
+# ════════════════════════════════════════════════════════════════
+
+@app.post("/api/v1/analytics/query", tags=["Analytics"])
+async def analytics_query(
+    prompt: str = Form(...),
+    current_user=Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """
+    Prompt-driven analytics engine.
+    Parses natural language prompt, maps to query templates, executes, and returns
+    chart data + insights.
+    """
+    import re
+    from datetime import datetime, timedelta
+    from collections import Counter
+
+    prompt_lower = prompt.lower().strip()
+
+    # ═══ KEYWORD DETECTION ═══
+    # Entity detection
+    entity = None
+    if any(w in prompt_lower for w in ["activit", "central repository", "task"]):
+        entity = "activities"
+    elif any(w in prompt_lower for w in ["issue", "problem", "incident", "bug"]):
+        entity = "issues"
+    elif any(w in prompt_lower for w in ["transition", "work transition", "wt "]):
+        entity = "transitions"
+    elif any(w in prompt_lower for w in ["employee", "user", "people", "headcount", "staff"]):
+        entity = "employees"
+    elif any(w in prompt_lower for w in ["site", "location", "plant", "facility"]):
+        entity = "sites"
+    elif any(w in prompt_lower for w in ["project"]):
+        entity = "projects"
+    elif any(w in prompt_lower for w in ["control", "compliance"]):
+        entity = "controls"
+    elif any(w in prompt_lower for w in ["request", "pending", "approval"]):
+        entity = "requests"
+    elif any(w in prompt_lower for w in ["month end", "mec", "checklist"]):
+        entity = "mec"
+    elif any(w in prompt_lower for w in ["overview", "summary", "dashboard", "overall"]):
+        entity = "overview"
+
+    # Grouping detection
+    group_by = None
+    if any(w in prompt_lower for w in ["by region", "region"]):
+        group_by = "region"
+    elif any(w in prompt_lower for w in ["by status", "status"]):
+        group_by = "status"
+    elif any(w in prompt_lower for w in ["by site", "site"]):
+        group_by = "site"
+    elif any(w in prompt_lower for w in ["by segment", "segment"]):
+        group_by = "segment"
+    elif any(w in prompt_lower for w in ["by type", "type", "category"]):
+        group_by = "type"
+    elif any(w in prompt_lower for w in ["by owner", "owner", "workload"]):
+        group_by = "owner"
+    elif any(w in prompt_lower for w in ["by frequency", "frequency"]):
+        group_by = "frequency"
+    elif any(w in prompt_lower for w in ["by severity", "severity"]):
+        group_by = "severity"
+    elif any(w in prompt_lower for w in ["by phase", "phase"]):
+        group_by = "phase"
+    elif any(w in prompt_lower for w in ["by location", "location"]):
+        group_by = "location"
+    elif any(w in prompt_lower for w in ["by zone", "zone"]):
+        group_by = "zone"
+
+    # Trend detection
+    is_trend = any(w in prompt_lower for w in ["trend", "over time", "monthly", "weekly", "progress", "growth", "decline", "trajectory", "last", "month", "quarter"])
+
+    # Comparison detection
+    is_comparison = any(w in prompt_lower for w in ["compare", "vs", "versus", "comparison"])
+
+    # Top/Bottom detection
+    top_n = None
+    top_match = re.search(r'top\s*(\d+)', prompt_lower)
+    bottom_match = re.search(r'bottom\s*(\d+)', prompt_lower)
+    if top_match:
+        top_n = int(top_match.group(1))
+    elif bottom_match:
+        top_n = -int(bottom_match.group(1))
+    elif "top" in prompt_lower:
+        top_n = 10
+
+    # Critical filter
+    is_critical = "critical" in prompt_lower
+
+    # ═══ QUERY EXECUTION ═══
+    charts = []
+    insights = []
+    kpis = []
+
+    # Helper: generate insight bullets from data
+    def generate_insights(data_dict, entity_name, group_name):
+        if not data_dict:
+            return []
+        total = sum(data_dict.values())
+        sorted_items = sorted(data_dict.items(), key=lambda x: x[1], reverse=True)
+        bullets = []
+        if sorted_items:
+            top_item = sorted_items[0]
+            top_pct = (top_item[1] / total * 100) if total > 0 else 0
+            bullets.append(f"{top_item[0]} leads with {top_item[1]:,} {entity_name} ({top_pct:.1f}% of total)")
+        if len(sorted_items) > 1:
+            bottom_item = sorted_items[-1]
+            bullets.append(f"{bottom_item[0]} has the lowest count at {bottom_item[1]:,}")
+        if total > 0:
+            avg = total / len(data_dict)
+            above_avg = [k for k, v in data_dict.items() if v > avg]
+            bullets.append(f"Average per {group_name}: {avg:,.0f} | {len(above_avg)} of {len(data_dict)} above average")
+        return bullets
+
+    # ─── ACTIVITIES QUERIES ───
+    if entity == "activities" or (entity is None and group_by in ["region", "status", "site", "segment", "owner", "frequency"]):
+        if entity is None:
+            entity = "activities"
+
+        if group_by == "region" or (group_by is None and not is_trend):
+            result = await db.execute(
+                select(ActivityCentralRepository.region, func.count(ActivityCentralRepository.id))
+                .where(ActivityCentralRepository.is_deleted == False, ActivityCentralRepository.region.isnot(None))
+                .group_by(ActivityCentralRepository.region)
+            )
+            data = {r[0]: r[1] for r in result.all() if r[0]}
+            if top_n and top_n > 0:
+                data = dict(sorted(data.items(), key=lambda x: x[1], reverse=True)[:top_n])
+            elif top_n and top_n < 0:
+                data = dict(sorted(data.items(), key=lambda x: x[1])[:abs(top_n)])
+            charts.append({"id": "act_region", "title": "Activities by Region", "type": "bar", "labels": list(data.keys()), "datasets": [{"label": "Activities", "data": list(data.values())}]})
+            insights = generate_insights(data, "activities", "region")
+
+            # Also add status breakdown
+            if group_by is None:
+                result2 = await db.execute(
+                    select(ActivityCentralRepository.status, func.count(ActivityCentralRepository.id))
+                    .where(ActivityCentralRepository.is_deleted == False)
+                    .group_by(ActivityCentralRepository.status)
+                )
+                status_data = {r[0] or "Unknown": r[1] for r in result2.all()}
+                charts.append({"id": "act_status", "title": "Activities by Status", "type": "doughnut", "labels": list(status_data.keys()), "datasets": [{"label": "Activities", "data": list(status_data.values())}]})
+
+        elif group_by == "status":
+            result = await db.execute(
+                select(ActivityCentralRepository.status, func.count(ActivityCentralRepository.id))
+                .where(ActivityCentralRepository.is_deleted == False)
+                .group_by(ActivityCentralRepository.status)
+            )
+            data = {r[0] or "Unknown": r[1] for r in result.all()}
+            charts.append({"id": "act_status", "title": "Activities by Status", "type": "doughnut", "labels": list(data.keys()), "datasets": [{"label": "Activities", "data": list(data.values())}]})
+            insights = generate_insights(data, "activities", "status")
+
+        elif group_by == "site":
+            limit = top_n if top_n and top_n > 0 else 15
+            result = await db.execute(
+                select(ActivityCentralRepository.site_name, func.count(ActivityCentralRepository.id).label("cnt"))
+                .where(ActivityCentralRepository.is_deleted == False, ActivityCentralRepository.site_name.isnot(None))
+                .group_by(ActivityCentralRepository.site_name)
+                .order_by(func.count(ActivityCentralRepository.id).desc())
+                .limit(limit)
+            )
+            data = {r[0]: r[1] for r in result.all() if r[0]}
+            charts.append({"id": "act_site", "title": f"Top {limit} Sites by Activity Count", "type": "horizontalBar", "labels": list(data.keys()), "datasets": [{"label": "Activities", "data": list(data.values())}]})
+            insights = generate_insights(data, "activities", "site")
+
+        elif group_by == "segment":
+            result = await db.execute(
+                select(ActivityCentralRepository.segment, func.count(ActivityCentralRepository.id))
+                .where(ActivityCentralRepository.is_deleted == False, ActivityCentralRepository.segment.isnot(None))
+                .group_by(ActivityCentralRepository.segment)
+            )
+            data = {r[0]: r[1] for r in result.all() if r[0]}
+            charts.append({"id": "act_segment", "title": "Activities by Segment", "type": "bar", "labels": list(data.keys()), "datasets": [{"label": "Activities", "data": list(data.values())}]})
+            insights = generate_insights(data, "activities", "segment")
+
+        elif group_by == "owner":
+            result = await db.execute(
+                select(ActivityCentralRepository.first_owner, func.count(ActivityCentralRepository.id).label("cnt"))
+                .where(ActivityCentralRepository.is_deleted == False, ActivityCentralRepository.first_owner.isnot(None))
+                .group_by(ActivityCentralRepository.first_owner)
+                .order_by(func.count(ActivityCentralRepository.id).desc())
+                .limit(top_n if top_n and top_n > 0 else 10)
+            )
+            data = {r[0]: r[1] for r in result.all() if r[0]}
+            charts.append({"id": "act_owner", "title": "Top Activity Owners (Workload)", "type": "horizontalBar", "labels": list(data.keys()), "datasets": [{"label": "Activities", "data": list(data.values())}]})
+            insights = generate_insights(data, "activities", "owner")
+
+        elif group_by == "frequency":
+            result = await db.execute(
+                select(ActivityCentralRepository.frequency, func.count(ActivityCentralRepository.id))
+                .where(ActivityCentralRepository.is_deleted == False, ActivityCentralRepository.frequency.isnot(None))
+                .group_by(ActivityCentralRepository.frequency)
+            )
+            data = {r[0]: r[1] for r in result.all() if r[0]}
+            charts.append({"id": "act_freq", "title": "Activities by Frequency", "type": "doughnut", "labels": list(data.keys()), "datasets": [{"label": "Activities", "data": list(data.values())}]})
+            insights = generate_insights(data, "activities", "frequency")
+
+        elif group_by == "type":
+            result = await db.execute(
+                select(ActivityCentralRepository.activity_type, func.count(ActivityCentralRepository.id))
+                .where(ActivityCentralRepository.is_deleted == False, ActivityCentralRepository.activity_type.isnot(None))
+                .group_by(ActivityCentralRepository.activity_type)
+            )
+            data = {r[0]: r[1] for r in result.all() if r[0]}
+            charts.append({"id": "act_type", "title": "Activities by Type", "type": "bar", "labels": list(data.keys()), "datasets": [{"label": "Activities", "data": list(data.values())}]})
+            insights = generate_insights(data, "activities", "type")
+
+        # Add KPIs for activities
+        total_act = (await db.execute(select(func.count(ActivityCentralRepository.id)).where(ActivityCentralRepository.is_deleted == False))).scalar() or 0
+        critical_act = (await db.execute(select(func.count(ActivityCentralRepository.id)).where(ActivityCentralRepository.is_deleted == False, ActivityCentralRepository.is_critical == True))).scalar() or 0
+        mec_act = (await db.execute(select(func.count(ActivityCentralRepository.id)).where(ActivityCentralRepository.is_deleted == False, ActivityCentralRepository.is_month_end == True))).scalar() or 0
+        kpis = [
+            {"label": "Total Activities", "value": total_act, "icon": "tasks", "color": "indigo"},
+            {"label": "Critical", "value": critical_act, "icon": "bolt", "color": "red"},
+            {"label": "Month-End", "value": mec_act, "icon": "calendar-check", "color": "amber"},
+        ]
+
+    # ─── ISSUES QUERIES ───
+    elif entity == "issues":
+        if group_by == "severity" or (group_by is None and not is_trend):
+            result = await db.execute(
+                select(IssueLog.severity, func.count(IssueLog.id)).group_by(IssueLog.severity)
+            )
+            data = {r[0] or "Unknown": r[1] for r in result.all()}
+            charts.append({"id": "issue_sev", "title": "Issues by Severity", "type": "doughnut", "labels": list(data.keys()), "datasets": [{"label": "Issues", "data": list(data.values())}]})
+            insights = generate_insights(data, "issues", "severity")
+
+        if group_by == "status" or group_by is None:
+            result = await db.execute(
+                select(IssueLog.status, func.count(IssueLog.id)).group_by(IssueLog.status)
+            )
+            data = {r[0] or "Unknown": r[1] for r in result.all()}
+            chart_type = "bar" if group_by == "status" else "bar"
+            charts.append({"id": "issue_status", "title": "Issues by Status", "type": chart_type, "labels": list(data.keys()), "datasets": [{"label": "Issues", "data": list(data.values())}]})
+            if group_by == "status":
+                insights = generate_insights(data, "issues", "status")
+
+        if group_by == "region":
+            result = await db.execute(
+                select(IssueLog.region, func.count(IssueLog.id))
+                .where(IssueLog.region.isnot(None))
+                .group_by(IssueLog.region)
+            )
+            data = {r[0]: r[1] for r in result.all() if r[0]}
+            charts.append({"id": "issue_region", "title": "Issues by Region", "type": "bar", "labels": list(data.keys()), "datasets": [{"label": "Issues", "data": list(data.values())}]})
+            insights = generate_insights(data, "issues", "region")
+
+        # Issue KPIs
+        total_issues = (await db.execute(select(func.count(IssueLog.id)))).scalar() or 0
+        open_issues = (await db.execute(select(func.count(IssueLog.id)).where(IssueLog.status == "Open"))).scalar() or 0
+        closed_issues = (await db.execute(select(func.count(IssueLog.id)).where(IssueLog.status == "Closed"))).scalar() or 0
+        kpis = [
+            {"label": "Total Issues", "value": total_issues, "icon": "exclamation-circle", "color": "pink"},
+            {"label": "Open", "value": open_issues, "icon": "circle-exclamation", "color": "red"},
+            {"label": "Closed", "value": closed_issues, "icon": "check-circle", "color": "emerald"},
+        ]
+
+    # ─── TRANSITIONS QUERIES ───
+    elif entity == "transitions":
+        if group_by == "phase" or group_by is None:
+            result = await db.execute(
+                select(WorkTransition.phase, func.count(WorkTransition.id))
+                .where(WorkTransition.is_active == True)
+                .group_by(WorkTransition.phase)
+            )
+            data = {r[0] or "Unknown": r[1] for r in result.all()}
+            charts.append({"id": "wt_phase", "title": "Transitions by Phase", "type": "doughnut", "labels": list(data.keys()), "datasets": [{"label": "Transitions", "data": list(data.values())}]})
+            insights = generate_insights(data, "transitions", "phase")
+
+        if group_by == "status" or group_by is None:
+            result = await db.execute(
+                select(WorkTransition.phase_status, func.count(WorkTransition.id))
+                .where(WorkTransition.is_active == True)
+                .group_by(WorkTransition.phase_status)
+            )
+            data = {r[0] or "Unknown": r[1] for r in result.all()}
+            charts.append({"id": "wt_status", "title": "Transitions by Status", "type": "bar", "labels": list(data.keys()), "datasets": [{"label": "Transitions", "data": list(data.values())}]})
+            if group_by == "status":
+                insights = generate_insights(data, "transitions", "status")
+
+        if group_by == "region":
+            result = await db.execute(
+                select(WorkTransition.region, func.count(WorkTransition.id))
+                .where(WorkTransition.is_active == True, WorkTransition.region.isnot(None))
+                .group_by(WorkTransition.region)
+            )
+            data = {r[0]: r[1] for r in result.all() if r[0]}
+            charts.append({"id": "wt_region", "title": "Transitions by Region", "type": "bar", "labels": list(data.keys()), "datasets": [{"label": "Transitions", "data": list(data.values())}]})
+            insights = generate_insights(data, "transitions", "region")
+
+        if group_by == "segment":
+            result = await db.execute(
+                select(WorkTransition.segment, func.count(WorkTransition.id))
+                .where(WorkTransition.is_active == True, WorkTransition.segment.isnot(None))
+                .group_by(WorkTransition.segment)
+            )
+            data = {r[0]: r[1] for r in result.all() if r[0]}
+            charts.append({"id": "wt_segment", "title": "Transitions by Segment", "type": "horizontalBar", "labels": list(data.keys()), "datasets": [{"label": "Transitions", "data": list(data.values())}]})
+            insights = generate_insights(data, "transitions", "segment")
+
+        # Transition KPIs
+        total_wt = (await db.execute(select(func.count(WorkTransition.id)).where(WorkTransition.is_active == True))).scalar() or 0
+        in_progress_wt = (await db.execute(select(func.count(WorkTransition.id)).where(WorkTransition.is_active == True, WorkTransition.phase_status == "In Progress"))).scalar() or 0
+        kpis = [
+            {"label": "Total Transitions", "value": total_wt, "icon": "right-left", "color": "indigo"},
+            {"label": "In Progress", "value": in_progress_wt, "icon": "spinner", "color": "amber"},
+        ]
+
+    # ─── EMPLOYEES QUERIES ───
+    elif entity == "employees":
+        if group_by == "location" or group_by is None:
+            result = await db.execute(
+                select(EmployeeModel.location, func.count(EmployeeModel.id))
+                .where(EmployeeModel.is_active == True, EmployeeModel.location.isnot(None))
+                .group_by(EmployeeModel.location)
+            )
+            data = {r[0]: r[1] for r in result.all() if r[0]}
+            charts.append({"id": "emp_loc", "title": "Employees by Location", "type": "bar", "labels": list(data.keys()), "datasets": [{"label": "Employees", "data": list(data.values())}]})
+            insights = generate_insights(data, "employees", "location")
+
+        if group_by == "type" or group_by is None:
+            result = await db.execute(
+                select(EmployeeModel.user_type, func.count(EmployeeModel.id))
+                .where(EmployeeModel.is_active == True)
+                .group_by(EmployeeModel.user_type)
+            )
+            data = {r[0] or "Standard": r[1] for r in result.all()}
+            charts.append({"id": "emp_type", "title": "Employees by Type", "type": "doughnut", "labels": list(data.keys()), "datasets": [{"label": "Employees", "data": list(data.values())}]})
+            if group_by == "type":
+                insights = generate_insights(data, "employees", "type")
+
+        total_emp = (await db.execute(select(func.count(EmployeeModel.id)).where(EmployeeModel.is_active == True))).scalar() or 0
+        kpis = [{"label": "Total Employees", "value": total_emp, "icon": "users", "color": "indigo"}]
+
+    # ─── SITES QUERIES ───
+    elif entity == "sites":
+        if group_by == "region" or group_by is None:
+            result = await db.execute(
+                select(Site.region, func.count(Site.id))
+                .where(Site.is_active == True, Site.region.isnot(None))
+                .group_by(Site.region)
+            )
+            data = {r[0]: r[1] for r in result.all() if r[0]}
+            charts.append({"id": "site_region", "title": "Sites by Region", "type": "bar", "labels": list(data.keys()), "datasets": [{"label": "Sites", "data": list(data.values())}]})
+            insights = generate_insights(data, "sites", "region")
+
+        if group_by == "segment" or (group_by is None):
+            result = await db.execute(
+                select(Site.segment, func.count(Site.id))
+                .where(Site.is_active == True, Site.segment.isnot(None))
+                .group_by(Site.segment)
+            )
+            data = {r[0]: r[1] for r in result.all() if r[0]}
+            charts.append({"id": "site_segment", "title": "Sites by Segment", "type": "doughnut", "labels": list(data.keys()), "datasets": [{"label": "Sites", "data": list(data.values())}]})
+            if group_by == "segment":
+                insights = generate_insights(data, "sites", "segment")
+
+        if group_by == "zone":
+            result = await db.execute(
+                select(Site.zone, func.count(Site.id))
+                .where(Site.is_active == True, Site.zone.isnot(None))
+                .group_by(Site.zone)
+            )
+            data = {r[0]: r[1] for r in result.all() if r[0]}
+            charts.append({"id": "site_zone", "title": "Sites by Zone", "type": "bar", "labels": list(data.keys()), "datasets": [{"label": "Sites", "data": list(data.values())}]})
+            insights = generate_insights(data, "sites", "zone")
+
+        total_sites = (await db.execute(select(func.count(Site.id)).where(Site.is_active == True))).scalar() or 0
+        kpis = [{"label": "Total Sites", "value": total_sites, "icon": "building", "color": "indigo"}]
+
+    # ─── PROJECTS QUERIES ───
+    elif entity == "projects":
+        result = await db.execute(
+            select(Project.status, func.count(Project.id))
+            .where(Project.is_active == True)
+            .group_by(Project.status)
+        )
+        data = {r[0] or "Unknown": r[1] for r in result.all()}
+        charts.append({"id": "proj_status", "title": "Projects by Status", "type": "doughnut", "labels": list(data.keys()), "datasets": [{"label": "Projects", "data": list(data.values())}]})
+        insights = generate_insights(data, "projects", "status")
+        total_proj = (await db.execute(select(func.count(Project.id)).where(Project.is_active == True))).scalar() or 0
+        kpis = [{"label": "Total Projects", "value": total_proj, "icon": "diagram-project", "color": "indigo"}]
+
+    # ─── CONTROLS QUERIES ───
+    elif entity == "controls":
+        if group_by == "type" or group_by == "category" or group_by is None:
+            result = await db.execute(
+                select(Control.control_category, func.count(Control.id))
+                .where(Control.is_active == True, Control.control_category.isnot(None))
+                .group_by(Control.control_category)
+            )
+            data = {r[0]: r[1] for r in result.all() if r[0]}
+            charts.append({"id": "ctrl_cat", "title": "Controls by Category", "type": "doughnut", "labels": list(data.keys()), "datasets": [{"label": "Controls", "data": list(data.values())}]})
+            insights = generate_insights(data, "controls", "category")
+
+        if group_by == "frequency" or group_by is None:
+            result = await db.execute(
+                select(Control.frequency, func.count(Control.id))
+                .where(Control.is_active == True, Control.frequency.isnot(None))
+                .group_by(Control.frequency)
+            )
+            data = {r[0]: r[1] for r in result.all() if r[0]}
+            charts.append({"id": "ctrl_freq", "title": "Controls by Frequency", "type": "bar", "labels": list(data.keys()), "datasets": [{"label": "Controls", "data": list(data.values())}]})
+            if group_by == "frequency":
+                insights = generate_insights(data, "controls", "frequency")
+
+        total_ctrl = (await db.execute(select(func.count(Control.id)).where(Control.is_active == True))).scalar() or 0
+        kpis = [{"label": "Total Controls", "value": total_ctrl, "icon": "shield-halved", "color": "indigo"}]
+
+    # ─── MEC QUERIES ───
+    elif entity == "mec":
+        result = await db.execute(
+            select(ActivityCentralRepository.region, func.count(ActivityCentralRepository.id))
+            .where(ActivityCentralRepository.is_deleted == False, ActivityCentralRepository.is_month_end == True, ActivityCentralRepository.region.isnot(None))
+            .group_by(ActivityCentralRepository.region)
+        )
+        data = {r[0]: r[1] for r in result.all() if r[0]}
+        charts.append({"id": "mec_region", "title": "Month-End Activities by Region", "type": "bar", "labels": list(data.keys()), "datasets": [{"label": "MEC Activities", "data": list(data.values())}]})
+        insights = generate_insights(data, "MEC activities", "region")
+
+        # MEC status breakdown
+        result2 = await db.execute(
+            select(ActivityCentralRepository.status, func.count(ActivityCentralRepository.id))
+            .where(ActivityCentralRepository.is_deleted == False, ActivityCentralRepository.is_month_end == True)
+            .group_by(ActivityCentralRepository.status)
+        )
+        status_data = {r[0] or "Unknown": r[1] for r in result2.all()}
+        charts.append({"id": "mec_status", "title": "MEC by Status", "type": "doughnut", "labels": list(status_data.keys()), "datasets": [{"label": "MEC", "data": list(status_data.values())}]})
+
+        total_mec = (await db.execute(select(func.count(ActivityCentralRepository.id)).where(ActivityCentralRepository.is_deleted == False, ActivityCentralRepository.is_month_end == True))).scalar() or 0
+        critical_mec = (await db.execute(select(func.count(ActivityCentralRepository.id)).where(ActivityCentralRepository.is_deleted == False, ActivityCentralRepository.is_month_end == True, ActivityCentralRepository.is_critical == True))).scalar() or 0
+        kpis = [
+            {"label": "MEC Total", "value": total_mec, "icon": "calendar-check", "color": "amber"},
+            {"label": "MEC Critical", "value": critical_mec, "icon": "bolt", "color": "red"},
+        ]
+
+    # ─── OVERVIEW / SUMMARY ───
+    elif entity == "overview":
+        total_act = (await db.execute(select(func.count(ActivityCentralRepository.id)).where(ActivityCentralRepository.is_deleted == False))).scalar() or 0
+        total_issues = (await db.execute(select(func.count(IssueLog.id)))).scalar() or 0
+        open_issues = (await db.execute(select(func.count(IssueLog.id)).where(IssueLog.status == "Open"))).scalar() or 0
+        total_wt = (await db.execute(select(func.count(WorkTransition.id)).where(WorkTransition.is_active == True))).scalar() or 0
+        total_emp = (await db.execute(select(func.count(EmployeeModel.id)).where(EmployeeModel.is_active == True))).scalar() or 0
+        total_sites = (await db.execute(select(func.count(Site.id)).where(Site.is_active == True))).scalar() or 0
+        total_proj = (await db.execute(select(func.count(Project.id)).where(Project.is_active == True))).scalar() or 0
+        total_ctrl = (await db.execute(select(func.count(Control.id)).where(Control.is_active == True))).scalar() or 0
+
+        kpis = [
+            {"label": "Activities", "value": total_act, "icon": "tasks", "color": "indigo"},
+            {"label": "Issues", "value": total_issues, "icon": "exclamation-circle", "color": "pink"},
+            {"label": "Open Issues", "value": open_issues, "icon": "circle-exclamation", "color": "red"},
+            {"label": "Transitions", "value": total_wt, "icon": "right-left", "color": "cyan"},
+            {"label": "Employees", "value": total_emp, "icon": "users", "color": "emerald"},
+            {"label": "Sites", "value": total_sites, "icon": "building", "color": "blue"},
+            {"label": "Projects", "value": total_proj, "icon": "diagram-project", "color": "amber"},
+            {"label": "Controls", "value": total_ctrl, "icon": "shield-halved", "color": "purple"},
+        ]
+
+        # Region chart
+        result = await db.execute(
+            select(ActivityCentralRepository.region, func.count(ActivityCentralRepository.id))
+            .where(ActivityCentralRepository.is_deleted == False, ActivityCentralRepository.region.isnot(None))
+            .group_by(ActivityCentralRepository.region)
+        )
+        data = {r[0]: r[1] for r in result.all() if r[0]}
+        charts.append({"id": "overview_region", "title": "Activities by Region", "type": "bar", "labels": list(data.keys()), "datasets": [{"label": "Activities", "data": list(data.values())}]})
+
+        # Issues by status
+        result2 = await db.execute(
+            select(IssueLog.status, func.count(IssueLog.id)).group_by(IssueLog.status)
+        )
+        idata = {r[0] or "Unknown": r[1] for r in result2.all()}
+        charts.append({"id": "overview_issues", "title": "Issues by Status", "type": "doughnut", "labels": list(idata.keys()), "datasets": [{"label": "Issues", "data": list(idata.values())}]})
+
+        insights = [
+            f"Total operational footprint: {total_act:,} activities across {total_sites} sites",
+            f"Issue resolution: {open_issues} open out of {total_issues} total ({(open_issues/total_issues*100):.1f}% open rate)" if total_issues > 0 else "No issues logged",
+            f"Active workforce: {total_emp:,} employees managing {total_ctrl} controls",
+        ]
+
+    # ─── FALLBACK ───
+    if not charts and not kpis:
+        # Try a general activities overview as fallback
+        total_act = (await db.execute(select(func.count(ActivityCentralRepository.id)).where(ActivityCentralRepository.is_deleted == False))).scalar() or 0
+        result = await db.execute(
+            select(ActivityCentralRepository.region, func.count(ActivityCentralRepository.id))
+            .where(ActivityCentralRepository.is_deleted == False, ActivityCentralRepository.region.isnot(None))
+            .group_by(ActivityCentralRepository.region)
+        )
+        data = {r[0]: r[1] for r in result.all() if r[0]}
+        charts.append({"id": "fallback", "title": "Activities by Region", "type": "bar", "labels": list(data.keys()), "datasets": [{"label": "Activities", "data": list(data.values())}]})
+        kpis = [{"label": "Total Activities", "value": total_act, "icon": "tasks", "color": "indigo"}]
+        insights = ["Could not fully interpret your query. Showing activities overview.", "Try: 'activities by region', 'issues by severity', 'transitions by phase'"]
+
+    # ─── TREND DATA (append if trend detected) ───
+    trend_data = None
+    if is_trend:
+        # Generate monthly trend from request_date or created_at fields
+        if entity == "issues":
+            result = await db.execute(
+                select(IssueLog.reported_date, IssueLog.status).order_by(IssueLog.reported_date)
+            )
+            all_issues = result.all()
+            # Group by month
+            monthly = {}
+            for row in all_issues:
+                if row[0]:
+                    month_key = str(row[0])[:7]  # YYYY-MM
+                    if month_key not in monthly:
+                        monthly[month_key] = {"opened": 0, "closed": 0}
+                    monthly[month_key]["opened"] += 1
+                    if row[1] == "Closed":
+                        monthly[month_key]["closed"] += 1
+            if monthly:
+                sorted_months = sorted(monthly.keys())[-6:]  # last 6 months
+                trend_data = {
+                    "title": "Issue Trend (Monthly)",
+                    "labels": sorted_months,
+                    "datasets": [
+                        {"label": "Opened", "data": [monthly[m]["opened"] for m in sorted_months]},
+                        {"label": "Closed", "data": [monthly[m]["closed"] for m in sorted_months]},
+                    ],
+                    "type": "line"
+                }
+                # Trend insights
+                if len(sorted_months) >= 2:
+                    current_month = monthly[sorted_months[-1]]["opened"]
+                    prev_month = monthly[sorted_months[-2]]["opened"]
+                    if prev_month > 0:
+                        change_pct = ((current_month - prev_month) / prev_month) * 100
+                        direction = "▲" if change_pct > 0 else "▼"
+                        insights.append(f"Issues {direction} {abs(change_pct):.0f}% month-over-month ({prev_month} → {current_month})")
+        elif entity in ["activities", None]:
+            # Activities don't have timestamps easily, but show region comparison as "trend"
+            pass
+
+    return {
+        "success": True,
+        "data": {
+            "charts": charts,
+            "kpis": kpis,
+            "insights": insights,
+            "trend": trend_data,
+            "query_interpreted": {
+                "entity": entity,
+                "group_by": group_by,
+                "is_trend": is_trend,
+                "is_comparison": is_comparison,
+                "top_n": top_n,
+            },
+            "prompt": prompt,
+        }
+    }
+
+
 # System endpoints - Health check and metrics
 @app.get("/api/health", tags=["System"])
 async def health_check():
