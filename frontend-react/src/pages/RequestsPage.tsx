@@ -104,7 +104,7 @@ export default function RequestsPage() {
   const [counts, setCounts] = useState<Record<CategoryKey, number>>({ cr: 0, wt: 0, employee: 0, site: 0, project: 0, control: 0 })
   const [loading, setLoading] = useState(false)
   const [page, setPage] = useState(1)
-  const [pageSize, setPageSize] = useState(50)
+  const [pageSize, setPageSize] = useState(500)
   const [total, setTotal] = useState(0)
 
   // Filters
@@ -142,7 +142,7 @@ export default function RequestsPage() {
       if (currentCategory === 'cr') {
         res = await api.getActivityIssues({ page, page_size: pageSize, ...(statusFilter && { status: statusFilter }), ...(priorityFilter && { priority: priorityFilter }) })
       } else {
-        res = await api.getUpdateRequests(currentCategory, { page, page_size: pageSize, ...(statusFilter && { status: statusFilter }) })
+        res = await api.getUpdateRequests(currentCategory, { page, page_size: pageSize, ...(statusFilter && { status: statusFilter }), ...(priorityFilter && { priority: priorityFilter }) })
       }
       const items = res?.data?.items || res?.items || []
       setData(items)
@@ -317,7 +317,7 @@ export default function RequestsPage() {
   return (
     <div>
       {/* ── Category Tiles ── */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(6, 1fr)', gap: 14, marginBottom: 24 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 14, marginBottom: 24 }}>
         {CATEGORY_ORDER.map(key => {
           const cfg = CATEGORY_CONFIG[key]
           const Icon = cfg.icon
@@ -574,6 +574,7 @@ export default function RequestsPage() {
                           { label: 'Request #', value: req.request_number },
                           { label: 'Status', value: req.status, badge: true },
                           { label: 'Type', value: req.request_type },
+                          ...(currentCategory !== 'cr' && req.record_code ? [{ label: 'Record Code', value: req.record_code }] : []),
                           { label: 'Priority', value: req.priority, priorityBadge: true },
                           { label: 'Requested By', value: req.requested_by },
                           { label: 'Request Date', value: formatDate(req.request_date) },
@@ -598,25 +599,29 @@ export default function RequestsPage() {
 
                 {/* ── Activity Reference (cr category only) ── */}
                 {currentCategory === 'cr' && viewData.activity && (
-                  <div style={{ background: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: 10, padding: 18 }}>
-                    <h4 style={{ fontSize: '0.813rem', fontWeight: 600, color: '#0f172a', marginBottom: 12, display: 'flex', alignItems: 'center', gap: 8, margin: '0 0 14px' }}>
-                      <Database size={14} color="#10b981" /> Related Activity
+                  <div style={{ background: '#e0e7ff', border: '1px solid #c7d2fe', borderRadius: 10, padding: 18 }}>
+                    <h4 style={{ fontSize: '0.813rem', fontWeight: 600, color: '#4338ca', marginBottom: 12, display: 'flex', alignItems: 'center', gap: 8, margin: '0 0 14px' }}>
+                      <Database size={14} color="#6366f1" /> Activity Reference Keys
                     </h4>
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 14 }}>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 14 }}>
+                      <div style={{ gridColumn: '1 / -1' }}>
+                        <div style={{ fontSize: '0.688rem', fontWeight: 600, color: '#4338ca', textTransform: 'uppercase', letterSpacing: '0.03em', marginBottom: 4 }}>Activity Name</div>
+                        <div style={{ fontSize: '0.875rem', color: '#312e81', fontWeight: 600 }}>{viewData.activity.activity_name || '-'}</div>
+                      </div>
                       {[
-                        { label: 'Activity Name', value: viewData.activity.activity_name },
-                        { label: 'Activity ID', value: viewData.activity.activity_id },
-                        { label: 'Line Number', value: viewData.activity.line_number },
-                        { label: 'Site Code', value: viewData.activity.site_code },
+                        { label: 'Activity ID', value: viewData.activity.activity_id, mono: true },
+                        { label: 'Line Number', value: viewData.activity.line_number, mono: true, bold: true },
+                        { label: 'Site Code', value: viewData.activity.site_code, mono: true },
                         { label: 'Site Name', value: viewData.activity.site_name },
-                        { label: 'Employee ID', value: viewData.activity.employee_id },
+                        { label: 'Employee ID', value: viewData.activity.employee_id, mono: true },
                         { label: 'First Owner', value: viewData.activity.first_owner },
-                        { label: 'Control ID', value: viewData.activity.control_id },
-                        { label: 'Region/Segment', value: viewData.activity.region || viewData.activity.segment },
+                        { label: 'Control ID', value: viewData.activity.control_id, mono: true },
+                        { label: 'CRM ID', value: viewData.activity.crm_id, mono: true },
+                        { label: 'Region / Segment', value: viewData.activity.region || viewData.activity.segment },
                       ].map((field, i) => (
                         <div key={i}>
-                          <div style={{ fontSize: '0.688rem', fontWeight: 600, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.03em', marginBottom: 4 }}>{field.label}</div>
-                          <div style={{ fontSize: '0.813rem', color: '#0f172a', fontWeight: 500 }}>{field.value || '-'}</div>
+                          <div style={{ fontSize: '0.688rem', fontWeight: 600, color: '#4338ca', textTransform: 'uppercase', letterSpacing: '0.03em', marginBottom: 4 }}>{field.label}</div>
+                          <div style={{ fontSize: '0.813rem', color: '#312e81', fontWeight: field.bold ? 600 : 500, fontFamily: field.mono ? 'monospace' : 'inherit' }}>{field.value || '-'}</div>
                         </div>
                       ))}
                     </div>
@@ -649,9 +654,9 @@ export default function RequestsPage() {
 
                 {/* ── Field Changes (non-cr categories) ── */}
                 {currentCategory !== 'cr' && viewData.requested_changes && (
-                  <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 10, padding: 18 }}>
-                    <h4 style={{ fontSize: '0.813rem', fontWeight: 600, color: '#0f172a', marginBottom: 12, display: 'flex', alignItems: 'center', gap: 8, margin: '0 0 14px' }}>
-                      <ArrowRight size={14} color="#f59e0b" /> Requested Changes
+                  <div style={{ background: '#fef3c7', border: '1px solid #fde68a', borderRadius: 10, padding: 18 }}>
+                    <h4 style={{ fontSize: '0.813rem', fontWeight: 600, color: '#78350f', marginBottom: 12, display: 'flex', alignItems: 'center', gap: 8, margin: '0 0 14px' }}>
+                      <ArrowRight size={14} color="#f59e0b" /> Requested Field Changes
                     </h4>
                     {/* Edit Request */}
                     {viewData.request_type === 'Edit' && viewData.requested_changes.fields_to_update && (() => {
@@ -673,8 +678,8 @@ export default function RequestsPage() {
                                 {Object.keys(current || {}).map(k => (
                                   <tr key={k}>
                                     <td style={{ padding: '10px 14px', fontSize: '0.813rem', fontWeight: 500, color: '#334155', borderBottom: '1px solid #f1f5f9' }}>{fieldLabel(k)}</td>
-                                    <td style={{ padding: '10px 14px', fontSize: '0.813rem', color: '#ef4444', borderBottom: '1px solid #f1f5f9', textDecoration: 'line-through' }}>{current[k] ?? '-'}</td>
-                                    <td style={{ padding: '10px 14px', fontSize: '0.813rem', color: '#10b981', fontWeight: 500, borderBottom: '1px solid #f1f5f9' }}>{expected?.[k] ?? '-'}</td>
+                                    <td style={{ padding: '10px 14px', fontSize: '0.813rem', color: '#94a3b8', borderBottom: '1px solid #f1f5f9' }}>{current[k] ?? '-'}</td>
+                                    <td style={{ padding: '10px 14px', fontSize: '0.813rem', color: '#059669', fontWeight: 600, borderBottom: '1px solid #f1f5f9' }}>{expected?.[k] ?? '-'}</td>
                                   </tr>
                                 ))}
                               </tbody>
@@ -824,15 +829,108 @@ export default function RequestsPage() {
 
                 {/* Activity reference (cr only) */}
                 {currentCategory === 'cr' && actionItem.activity_name && (
-                  <div style={{ background: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: 10, padding: 16 }}>
-                    <h4 style={{ fontSize: '0.813rem', fontWeight: 600, color: '#0f172a', margin: '0 0 10px', display: 'flex', alignItems: 'center', gap: 8 }}>
-                      <Database size={14} color="#10b981" /> Activity Reference
+                  <div style={{ background: '#e0e7ff', border: '1px solid #c7d2fe', borderRadius: 10, padding: 16 }}>
+                    <h4 style={{ fontSize: '0.813rem', fontWeight: 600, color: '#4338ca', margin: '0 0 10px', display: 'flex', alignItems: 'center', gap: 8 }}>
+                      <Database size={14} color="#6366f1" /> Activity Reference Keys
                     </h4>
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 10 }}>
-                      <div><div style={{ fontSize: '0.688rem', fontWeight: 600, color: '#94a3b8', textTransform: 'uppercase', marginBottom: 3 }}>Activity</div><div style={{ fontSize: '0.813rem', color: '#0f172a' }}>{actionItem.activity_name}</div></div>
-                      <div><div style={{ fontSize: '0.688rem', fontWeight: 600, color: '#94a3b8', textTransform: 'uppercase', marginBottom: 3 }}>Site</div><div style={{ fontSize: '0.813rem', color: '#0f172a' }}>{actionItem.site_name || actionItem.site_code || '-'}</div></div>
-                      <div><div style={{ fontSize: '0.688rem', fontWeight: 600, color: '#94a3b8', textTransform: 'uppercase', marginBottom: 3 }}>Employee</div><div style={{ fontSize: '0.813rem', color: '#0f172a' }}>{actionItem.employee_id || '-'}</div></div>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 10 }}>
+                      <div style={{ gridColumn: '1 / -1' }}><div style={{ fontSize: '0.688rem', fontWeight: 600, color: '#4338ca', textTransform: 'uppercase', marginBottom: 3 }}>Activity Name</div><div style={{ fontSize: '0.875rem', color: '#312e81', fontWeight: 600 }}>{actionItem.activity_name}</div></div>
+                      <div><div style={{ fontSize: '0.688rem', fontWeight: 600, color: '#4338ca', textTransform: 'uppercase', marginBottom: 3 }}>Activity ID</div><div style={{ fontSize: '0.813rem', color: '#312e81', fontFamily: 'monospace' }}>{actionItem.activity_id || '-'}</div></div>
+                      <div><div style={{ fontSize: '0.688rem', fontWeight: 600, color: '#4338ca', textTransform: 'uppercase', marginBottom: 3 }}>Line Number</div><div style={{ fontSize: '0.813rem', color: '#312e81', fontFamily: 'monospace', fontWeight: 600 }}>{actionItem.line_number || '-'}</div></div>
+                      <div><div style={{ fontSize: '0.688rem', fontWeight: 600, color: '#4338ca', textTransform: 'uppercase', marginBottom: 3 }}>Site Code</div><div style={{ fontSize: '0.813rem', color: '#312e81', fontFamily: 'monospace' }}>{actionItem.site_code || '-'}</div></div>
+                      <div><div style={{ fontSize: '0.688rem', fontWeight: 600, color: '#4338ca', textTransform: 'uppercase', marginBottom: 3 }}>Site Name</div><div style={{ fontSize: '0.813rem', color: '#312e81' }}>{actionItem.site_name || '-'}</div></div>
+                      <div><div style={{ fontSize: '0.688rem', fontWeight: 600, color: '#4338ca', textTransform: 'uppercase', marginBottom: 3 }}>Employee ID</div><div style={{ fontSize: '0.813rem', color: '#312e81', fontFamily: 'monospace' }}>{actionItem.employee_id || '-'}</div></div>
+                      <div><div style={{ fontSize: '0.688rem', fontWeight: 600, color: '#4338ca', textTransform: 'uppercase', marginBottom: 3 }}>Owner</div><div style={{ fontSize: '0.813rem', color: '#312e81' }}>{actionItem.first_owner || '-'}</div></div>
+                      <div><div style={{ fontSize: '0.688rem', fontWeight: 600, color: '#4338ca', textTransform: 'uppercase', marginBottom: 3 }}>Control ID</div><div style={{ fontSize: '0.813rem', color: '#312e81', fontFamily: 'monospace' }}>{actionItem.control_id || '-'}</div></div>
+                      <div><div style={{ fontSize: '0.688rem', fontWeight: 600, color: '#4338ca', textTransform: 'uppercase', marginBottom: 3 }}>Region / Segment</div><div style={{ fontSize: '0.813rem', color: '#312e81' }}>{actionItem.region || actionItem.segment || '-'}</div></div>
                     </div>
+                  </div>
+                )}
+
+                {/* Fields to Update (if exists) */}
+                {actionItem.fields_to_update && Array.isArray(actionItem.fields_to_update) && actionItem.fields_to_update.length > 0 && (
+                  <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 10, padding: 16 }}>
+                    <h4 style={{ fontSize: '0.813rem', fontWeight: 600, color: '#0f172a', margin: '0 0 10px', display: 'flex', alignItems: 'center', gap: 8 }}>
+                      <ArrowRight size={14} color="#6366f1" /> Fields to Update
+                    </h4>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                      {actionItem.fields_to_update.map((field: string, idx: number) => (
+                        <span key={idx} style={{ fontSize: '0.75rem', background: '#f1f5f9', color: '#475569', padding: '4px 10px', borderRadius: 6, border: '1px solid #e2e8f0' }}>
+                          {field}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* Field Changes Display (CR category - structured format) */}
+                {currentCategory === 'cr' && actionItem.current_value && actionItem.expected_value && (() => {
+                  const current = actionItem.current_value
+                  const expected = actionItem.expected_value
+                  const isObj = typeof current === 'object' && current !== null && !Array.isArray(current)
+                  if (isObj) {
+                    return (
+                      <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 10, padding: 16 }}>
+                        <h4 style={{ fontSize: '0.813rem', fontWeight: 600, color: '#0f172a', margin: '0 0 10px', display: 'flex', alignItems: 'center', gap: 8 }}>
+                          <ArrowRight size={14} color="#6366f1" /> Field Changes
+                        </h4>
+                        <div style={{ overflowX: 'auto' }}>
+                          <table style={{ width: '100%', borderCollapse: 'collapse', borderRadius: 8, overflow: 'hidden' }}>
+                            <thead>
+                              <tr>
+                                <th style={{ background: '#f1f5f9', padding: '10px 14px', fontSize: '0.75rem', fontWeight: 600, textAlign: 'left', color: '#475569', borderBottom: '1px solid #e2e8f0' }}>Field</th>
+                                <th style={{ background: '#f1f5f9', padding: '10px 14px', fontSize: '0.75rem', fontWeight: 600, textAlign: 'left', color: '#475569', borderBottom: '1px solid #e2e8f0' }}>Current Value</th>
+                                <th style={{ background: '#f1f5f9', padding: '10px 14px', fontSize: '0.75rem', fontWeight: 600, textAlign: 'center', color: '#475569', borderBottom: '1px solid #e2e8f0', width: 40 }}></th>
+                                <th style={{ background: '#f1f5f9', padding: '10px 14px', fontSize: '0.75rem', fontWeight: 600, textAlign: 'left', color: '#475569', borderBottom: '1px solid #e2e8f0' }}>New Value</th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {Object.keys(current).map(k => (
+                                <tr key={k}>
+                                  <td style={{ padding: '10px 14px', fontSize: '0.813rem', fontWeight: 500, color: '#334155', borderBottom: '1px solid #f1f5f9' }}>{fieldLabel(k)}</td>
+                                  <td style={{ padding: '10px 14px', fontSize: '0.813rem', color: '#94a3b8', borderBottom: '1px solid #f1f5f9' }}>{String(current[k] ?? '-')}</td>
+                                  <td style={{ padding: '10px 14px', borderBottom: '1px solid #f1f5f9', textAlign: 'center' }}><ArrowRight size={14} color="#6366f1" /></td>
+                                  <td style={{ padding: '10px 14px', fontSize: '0.813rem', color: '#059669', fontWeight: 600, borderBottom: '1px solid #f1f5f9' }}>{String(expected?.[k] ?? '-')}</td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+                      </div>
+                    )
+                  }
+                  return null
+                })()}
+
+                {/* Current/Expected Values (CR category - legacy plain text format) */}
+                {currentCategory === 'cr' && actionItem.current_value && actionItem.expected_value && typeof actionItem.current_value !== 'object' && (
+                  <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 10, padding: 16 }}>
+                    <h4 style={{ fontSize: '0.813rem', fontWeight: 600, color: '#0f172a', margin: '0 0 10px', display: 'flex', alignItems: 'center', gap: 8 }}>
+                      <ArrowRight size={14} color="#6366f1" /> Requested Changes
+                    </h4>
+                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
+                      <div>
+                        <div style={{ fontSize: '0.688rem', fontWeight: 600, color: '#94a3b8', textTransform: 'uppercase', marginBottom: 4 }}>Current Value</div>
+                        <div style={{ fontSize: '0.813rem', color: '#334155', padding: '8px 12px', background: '#f1f5f9', border: '1px solid #e2e8f0', borderRadius: 6 }}>{String(actionItem.current_value)}</div>
+                      </div>
+                      <div>
+                        <div style={{ fontSize: '0.688rem', fontWeight: 600, color: '#059669', textTransform: 'uppercase', marginBottom: 4 }}>Expected Value</div>
+                        <div style={{ fontSize: '0.813rem', color: '#334155', padding: '8px 12px', background: '#ecfdf5', border: '1px solid #a7f3d0', borderRadius: 6, fontWeight: 600 }}>{String(actionItem.expected_value)}</div>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* Uploaded File (if exists) */}
+                {actionItem.uploaded_file && (
+                  <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: 10, padding: 16 }}>
+                    <h4 style={{ fontSize: '0.813rem', fontWeight: 600, color: '#0f172a', margin: '0 0 10px', display: 'flex', alignItems: 'center', gap: 8 }}>
+                      <FileText size={14} color="#6366f1" /> Attached File
+                    </h4>
+                    <a href={`/api/uploads/${actionItem.uploaded_file}`} target="_blank" rel="noreferrer"
+                      style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '6px 14px', borderRadius: 6, background: '#eff6ff', color: '#2563eb', fontSize: '0.75rem', fontWeight: 500, border: '1px solid #bfdbfe', textDecoration: 'none' }}>
+                      <FileText size={13} /> Download File
+                    </a>
                   </div>
                 )}
 

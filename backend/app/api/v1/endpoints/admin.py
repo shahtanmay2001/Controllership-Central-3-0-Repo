@@ -337,8 +337,14 @@ async def list_projects(
         "project_code": p.project_code,
         "project_name": p.project_name,
         "project_type": p.project_type,
-        "project_manager": p.project_manager,
+        "project_manager_email": p.project_manager_email,
+        "project_manager_id": getattr(p, 'project_manager_id', None),
+        "transition_manager": getattr(p, 'transition_manager', None),
+        "transition_manager_id": getattr(p, 'transition_manager_id', None),
         "project_location": getattr(p, 'project_location', None),
+        "start_date": p.start_date,
+        "target_end_date": p.target_end_date,
+        "status": p.status,
     } for p in projects]
     
     return {
@@ -450,6 +456,66 @@ async def deactivate_project(
 # ============================================================
 # 4. CONTROL CRUD  (replaces AOAddControl, AOEditControl flows)
 # ============================================================
+@router.get("/controls", tags=["Admin - Controls"])
+async def list_controls(
+    page: int = Query(1, ge=1),
+    page_size: int = Query(50, ge=1, le=500),
+    search: Optional[str] = Query(None),
+    current_user=Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """List all controls with optional search filter."""
+    query = select(Control)
+    
+    if search:
+        search_filter = or_(
+            Control.control_name.ilike(f"%{search}%"),
+            Control.control_number.ilike(f"%{search}%"),
+            Control.control_type.ilike(f"%{search}%"),
+        )
+        query = query.where(search_filter)
+    
+    # Count
+    count_query = select(func.count()).select_from(query.subquery())
+    total_result = await db.execute(count_query)
+    total = total_result.scalar() or 0
+    
+    # Paginate
+    offset = (page - 1) * page_size
+    query = query.offset(offset).limit(page_size).order_by(Control.control_name)
+    
+    result = await db.execute(query)
+    controls = result.scalars().all()
+    
+    items = [{
+        "id": c.id,
+        "control_number": c.control_number,
+        "control_name": c.control_name,
+        "control_description": c.control_description,
+        "process": c.process,
+        "control_type": c.control_type,
+        "control_category": c.control_category,
+        "frequency": c.frequency,
+        "north_star_ownership": c.north_star_ownership,
+        "arcs_related": c.arcs_related,
+        "control_owner_email": c.control_owner_email,
+        "is_sox_control": c.is_sox_control,
+        "is_key_control": c.is_key_control,
+        "status": c.status,
+        "is_active": c.is_active,
+    } for c in controls]
+    
+    return {
+        "success": True,
+        "data": {
+            "items": items,
+            "total": total,
+            "page": page,
+            "page_size": page_size,
+        }
+    }
+
+
 @router.post("/controls", tags=["Admin - Controls"])
 async def create_control(
     control_number: str = Form(...),

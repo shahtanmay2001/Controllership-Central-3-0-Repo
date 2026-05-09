@@ -370,6 +370,10 @@ export default function AdminPage() {
   const [siteData, setSiteData] = useState<any[]>([])
   const [projData, setProjData] = useState<any[]>([])
   const [ctrlData, setCtrlData] = useState<any[]>([])
+  const [empTotal, setEmpTotal] = useState(0)
+  const [siteTotal, setSiteTotal] = useState(0)
+  const [projTotal, setProjTotal] = useState(0)
+  const [ctrlTotal, setCtrlTotal] = useState(0)
   const [entityLoading, setEntityLoading] = useState(false)
   const [empSearch, setEmpSearch] = useState('')
   const [siteSearch, setSiteSearch] = useState('')
@@ -448,8 +452,9 @@ export default function AdminPage() {
   const loadEmployees = useCallback(async () => {
     setEntityLoading(true)
     try {
-      const res = await api.getEmployees({ page: 1, limit: 5000, ...(empSearch && { search: empSearch }) })
+      const res = await api.getEmployees({ page: 1, page_size: 500, ...(empSearch && { search: empSearch }) })
       setEmpData(res.data?.items || res.items || [])
+      setEmpTotal(res.data?.total || res.total || 0)
     } catch { toast.error('Failed to load employees') }
     finally { setEntityLoading(false) }
   }, [empSearch])
@@ -457,8 +462,9 @@ export default function AdminPage() {
   const loadSites = useCallback(async () => {
     setEntityLoading(true)
     try {
-      const res = await api.getSites({ page: 1, limit: 5000, ...(siteSearch && { search: siteSearch }) })
+      const res = await api.getSites({ page: 1, page_size: 500, ...(siteSearch && { search: siteSearch }) })
       setSiteData(res.data?.items || res.items || [])
+      setSiteTotal(res.data?.total || res.total || 0)
     } catch { toast.error('Failed to load sites') }
     finally { setEntityLoading(false) }
   }, [siteSearch])
@@ -466,8 +472,9 @@ export default function AdminPage() {
   const loadProjects = useCallback(async () => {
     setEntityLoading(true)
     try {
-      const res = await api.getProjects({ page: 1, limit: 5000, ...(projSearch && { search: projSearch }) })
+      const res = await api.getProjects({ page: 1, page_size: 500, ...(projSearch && { search: projSearch }) })
       setProjData(res.data?.items || res.items || [])
+      setProjTotal(res.data?.total || res.total || 0)
     } catch { toast.error('Failed to load projects') }
     finally { setEntityLoading(false) }
   }, [projSearch])
@@ -475,8 +482,9 @@ export default function AdminPage() {
   const loadControls = useCallback(async () => {
     setEntityLoading(true)
     try {
-      const res = await api.getControls({ page: 1, limit: 5000, ...(ctrlSearch && { search: ctrlSearch }) })
+      const res = await api.getControls({ page: 1, page_size: 500, ...(ctrlSearch && { search: ctrlSearch }) })
       setCtrlData(res.data?.items || res.items || [])
+      setCtrlTotal(res.data?.total || res.total || 0)
     } catch { toast.error('Failed to load controls') }
     finally { setEntityLoading(false) }
   }, [ctrlSearch])
@@ -500,17 +508,42 @@ export default function AdminPage() {
     finally { setAuditLoading(false) }
   }, [auditTable, auditAction])
 
-  useEffect(() => { loadKPI() }, [loadKPI])
+  // Debounced search effects to prevent excessive API calls
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      if (mainTab === 'entities' && entityTab === 'employees') loadEmployees()
+    }, 300)
+    return () => clearTimeout(timer)
+  }, [empSearch, mainTab, entityTab, loadEmployees])
 
   useEffect(() => {
-    if (mainTab === 'entities') {
-      if (entityTab === 'employees') loadEmployees()
-      else if (entityTab === 'sites') loadSites()
-      else if (entityTab === 'projects') loadProjects()
-      else if (entityTab === 'controls') loadControls()
-    } else if (mainTab === 'general') loadGeneralRequests()
+    const timer = setTimeout(() => {
+      if (mainTab === 'entities' && entityTab === 'sites') loadSites()
+    }, 300)
+    return () => clearTimeout(timer)
+  }, [siteSearch, mainTab, entityTab, loadSites])
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      if (mainTab === 'entities' && entityTab === 'projects') loadProjects()
+    }, 300)
+    return () => clearTimeout(timer)
+  }, [projSearch, mainTab, entityTab, loadProjects])
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      if (mainTab === 'entities' && entityTab === 'controls') loadControls()
+    }, 300)
+    return () => clearTimeout(timer)
+  }, [ctrlSearch, mainTab, entityTab, loadControls])
+
+  useEffect(() => { loadKPI() }, [loadKPI])
+
+  // Main tab loads (entities are handled by debounced effects above)
+  useEffect(() => {
+    if (mainTab === 'general') loadGeneralRequests()
     else if (mainTab === 'audit') loadAuditLog()
-  }, [mainTab, entityTab, loadEmployees, loadSites, loadProjects, loadControls, loadGeneralRequests, loadAuditLog])
+  }, [mainTab, loadGeneralRequests, loadAuditLog])
 
   /* ── Entity CRUD Handlers ── */
   const handleEntitySubmit = async (entity: EntityTab) => {
@@ -800,7 +833,7 @@ export default function AdminPage() {
               {/* Employee Directory Table */}
               <div style={cardStyle}>
                 <div style={cardHeaderStyle}>
-                  <h3 style={cardTitleStyle}><ListChecks size={15} color="#10b981" />Employee Directory ({empData.length})</h3>
+                  <h3 style={cardTitleStyle}><ListChecks size={15} color="#10b981" />Employee Directory ({empTotal})</h3>
                   <div style={{ position: 'relative' }}>
                     <Search size={14} style={{ position: 'absolute', left: 10, top: 9, color: '#94a3b8' }} />
                     <input style={{ ...formInputStyle, paddingLeft: 30, width: 220 }} placeholder="Search employees..." value={empSearch} onChange={(e) => setEmpSearch(e.target.value)} />
@@ -877,7 +910,7 @@ export default function AdminPage() {
               {/* Sites Table */}
               <div style={cardStyle}>
                 <div style={cardHeaderStyle}>
-                  <h3 style={cardTitleStyle}><ListChecks size={15} color="#06b6d4" />Site Directory ({siteData.length})</h3>
+                  <h3 style={cardTitleStyle}><ListChecks size={15} color="#06b6d4" />Site Directory ({siteTotal})</h3>
                   <div style={{ position: 'relative' }}>
                     <Search size={14} style={{ position: 'absolute', left: 10, top: 9, color: '#94a3b8' }} />
                     <input style={{ ...formInputStyle, paddingLeft: 30, width: 220 }} placeholder="Search sites..." value={siteSearch} onChange={(e) => setSiteSearch(e.target.value)} />
@@ -949,7 +982,7 @@ export default function AdminPage() {
               </div>
               <div style={cardStyle}>
                 <div style={cardHeaderStyle}>
-                  <h3 style={cardTitleStyle}><ListChecks size={15} color="#f59e0b" />Projects ({projData.length})</h3>
+                  <h3 style={cardTitleStyle}><ListChecks size={15} color="#f59e0b" />Projects ({projTotal})</h3>
                   <div style={{ position: 'relative' }}>
                     <Search size={14} style={{ position: 'absolute', left: 10, top: 9, color: '#94a3b8' }} />
                     <input style={{ ...formInputStyle, paddingLeft: 30, width: 220 }} placeholder="Search projects..." value={projSearch} onChange={(e) => setProjSearch(e.target.value)} />
@@ -1015,7 +1048,7 @@ export default function AdminPage() {
               </div>
               <div style={cardStyle}>
                 <div style={cardHeaderStyle}>
-                  <h3 style={cardTitleStyle}><ListChecks size={15} color="#ef4444" />Controls ({ctrlData.length})</h3>
+                  <h3 style={cardTitleStyle}><ListChecks size={15} color="#ef4444" />Controls ({ctrlTotal})</h3>
                   <div style={{ position: 'relative' }}>
                     <Search size={14} style={{ position: 'absolute', left: 10, top: 9, color: '#94a3b8' }} />
                     <input style={{ ...formInputStyle, paddingLeft: 30, width: 220 }} placeholder="Search controls..." value={ctrlSearch} onChange={(e) => setCtrlSearch(e.target.value)} />

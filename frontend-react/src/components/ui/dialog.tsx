@@ -28,7 +28,7 @@ const DialogContent = React.forwardRef<
   React.ElementRef<typeof DialogPrimitive.Content>,
   React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content> & { size?: "sm" | "md" | "lg" | "xl" }
 >(({ className, children, size = "md", ...props }, ref) => {
-  const sizeWidths = { sm: 400, md: 520, lg: 680, xl: 920 }
+  const sizeWidths = { sm: 400, md: 520, lg: 680, xl: 1050 }
   return (
     <DialogPortal>
       <DialogOverlay />
