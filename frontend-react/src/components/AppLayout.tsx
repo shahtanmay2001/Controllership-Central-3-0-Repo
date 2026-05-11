@@ -6,6 +6,7 @@ import {
   Settings, LogOut, TrendingUp,
 } from 'lucide-react'
 import { toast } from 'sonner'
+import { useState } from 'react'
 
 const navItems = [
   { section: 'Overview', items: [{ to: '/dashboard', icon: LayoutDashboard, label: 'Dashboard' }] },
@@ -39,6 +40,49 @@ const navItems = [
     items: [{ to: '/admin', icon: Settings, label: 'Admin Operations' }],
   },
 ]
+
+// Enhanced NavItem with hover effects
+function NavItem({ to, icon: Icon, label, sub }: { to: string; icon: any; label: string; sub?: boolean }) {
+  const [isHovered, setIsHovered] = useState(false)
+  
+  return (
+    <NavLink
+      to={to}
+      onMouseEnter={() => setIsHovered(true)}
+      onMouseLeave={() => setIsHovered(false)}
+      style={({ isActive }) => ({
+        display: 'flex', alignItems: 'center', gap: 10,
+        padding: sub ? '8px 10px 8px 38px' : '9px 12px',
+        color: isActive ? '#6d28d9' : isHovered ? '#0f172a' : '#475569',
+        textDecoration: 'none',
+        fontSize: sub ? '0.775rem' : '0.813rem',
+        fontWeight: isActive ? 600 : 500,
+        borderRadius: 8,
+        transition: 'all 0.2s cubic-bezier(0.4, 0, 0.2, 1)',
+        marginBottom: 2,
+        background: isActive ? '#f5f3ff' : isHovered ? '#f8fafc' : 'transparent',
+        borderLeft: sub ? (isActive ? '2px solid #8b5cf6' : '2px solid transparent') : 'none',
+        marginLeft: sub ? 12 : 0,
+        transform: isHovered && !isActive ? 'translateX(2px)' : 'translateX(0)',
+        boxShadow: isHovered && !isActive ? '0 1px 3px rgba(0,0,0,0.04)' : 'none',
+      })}
+    >
+      {({ isActive }) => (
+        <>
+          <Icon 
+            size={sub ? 14 : 16} 
+            color={isActive ? '#7c3aed' : isHovered ? '#6d28d9' : '#94a3b8'} 
+            style={{ 
+              flexShrink: 0,
+              transition: 'all 0.2s cubic-bezier(0.4, 0, 0.2, 1)',
+            }} 
+          />
+          {label}
+        </>
+      )}
+    </NavLink>
+  )
+}
 
 export function AppLayout() {
   const { userName, userEmail, logout } = useAuth()
@@ -95,32 +139,8 @@ export function AppLayout() {
                 letterSpacing: '0.08em', color: '#94a3b8',
                 padding: '12px 12px 8px', display: 'block',
               }}>{group.section}</span>
-              {group.items.map(({ to, icon: Icon, label, sub }) => (
-                <NavLink
-                  key={to}
-                  to={to}
-                  style={({ isActive }) => ({
-                    display: 'flex', alignItems: 'center', gap: 10,
-                    padding: sub ? '8px 10px 8px 38px' : '9px 12px',
-                    color: isActive ? '#6d28d9' : '#475569',
-                    textDecoration: 'none',
-                    fontSize: sub ? '0.775rem' : '0.813rem',
-                    fontWeight: 500,
-                    borderRadius: 8,
-                    transition: 'all 0.15s ease',
-                    marginBottom: 2,
-                    background: isActive ? '#f5f3ff' : 'transparent',
-                    borderLeft: sub ? (isActive ? '2px solid #8b5cf6' : '2px solid transparent') : 'none',
-                    marginLeft: sub ? 12 : 0,
-                  })}
-                >
-                  {({ isActive }) => (
-                    <>
-                      <Icon size={sub ? 14 : 16} color={isActive ? '#7c3aed' : '#94a3b8'} style={{ flexShrink: 0 }} />
-                      {label}
-                    </>
-                  )}
-                </NavLink>
+              {group.items.map(({ to, icon, label, sub }) => (
+                <NavItem key={to} to={to} icon={icon} label={label} sub={sub} />
               ))}
             </div>
           ))}

@@ -411,14 +411,18 @@ export default function IssuesPage() {
                       </td>
                       <td style={{ ...tdStyle, fontSize: '0.75rem', color: '#94a3b8' }}>{formatDate(item.created_at)}</td>
                       <td style={tdStyle}>
-                        <div style={{ display: 'flex', gap: 4 }}>
-                          <button onClick={() => handleView(item.id)} title="View"
-                            style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 30, height: 30, borderRadius: 6, background: '#7c3aed', color: '#fff', border: 'none', cursor: 'pointer' }}>
-                            <Eye size={13} />
+                        <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+                          <button onClick={() => handleView(item.id)} title="View Details" 
+                            style={{ width: 30, height: 30, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', borderRadius: 6, border: '1px solid #e2e8f0', background: '#fff', color: '#7c3aed', cursor: 'pointer', transition: 'all 0.15s' }} 
+                            onMouseEnter={e => { e.currentTarget.style.background = '#f5f3ff'; e.currentTarget.style.borderColor = '#c4b5fd' }} 
+                            onMouseLeave={e => { e.currentTarget.style.background = '#fff'; e.currentTarget.style.borderColor = '#e2e8f0' }}>
+                            <Eye size={14} />
                           </button>
-                          <button onClick={() => handleOpenEdit(item.id)} title="Edit"
-                            style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 30, height: 30, borderRadius: 6, background: '#f59e0b', color: '#fff', border: 'none', cursor: 'pointer' }}>
-                            <Edit size={13} />
+                          <button onClick={() => handleOpenEdit(item.id)} title="Edit Issue" 
+                            style={{ width: 30, height: 30, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', borderRadius: 6, border: '1px solid #e2e8f0', background: '#fff', color: '#f59e0b', cursor: 'pointer', transition: 'all 0.15s' }} 
+                            onMouseEnter={e => { e.currentTarget.style.background = '#fffbeb'; e.currentTarget.style.borderColor = '#fcd34d' }} 
+                            onMouseLeave={e => { e.currentTarget.style.background = '#fff'; e.currentTarget.style.borderColor = '#e2e8f0' }}>
+                            <Edit size={14} />
                           </button>
                         </div>
                       </td>

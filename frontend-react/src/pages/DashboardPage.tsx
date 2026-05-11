@@ -190,18 +190,20 @@ export default function DashboardPage() {
               alignItems: 'flex-start',
               position: 'relative',
               overflow: 'hidden',
-              transition: 'all 0.2s ease',
+              transition: 'all 0.2s cubic-bezier(0.4, 0, 0.2, 1)',
               cursor: 'default',
             }}
             onMouseEnter={e => {
               const el = e.currentTarget
               el.style.boxShadow = '0 4px 6px -1px rgb(0 0 0/0.1), 0 2px 4px -2px rgb(0 0 0/0.1)'
               el.style.borderColor = '#cbd5e1'
+              el.style.transform = 'translateY(-2px)'
             }}
             onMouseLeave={e => {
               const el = e.currentTarget
               el.style.boxShadow = 'none'
               el.style.borderColor = '#e2e8f0'
+              el.style.transform = 'translateY(0)'
             }}
           >
             <div>
@@ -222,7 +224,24 @@ export default function DashboardPage() {
       {/* Charts Row */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 16, marginBottom: 24 }}>
         {/* Activities by Region */}
-        <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: '0.75rem', overflow: 'hidden', transition: 'box-shadow 0.2s ease' }}>
+        <div 
+          style={{ 
+            background: '#fff', 
+            border: '1px solid #e2e8f0', 
+            borderRadius: '0.75rem', 
+            overflow: 'hidden', 
+            transition: 'all 0.2s cubic-bezier(0.4, 0, 0.2, 1)',
+            cursor: 'default',
+          }}
+          onMouseEnter={e => {
+            e.currentTarget.style.boxShadow = '0 4px 6px -1px rgb(0 0 0/0.1), 0 2px 4px -2px rgb(0 0 0/0.1)'
+            e.currentTarget.style.borderColor = '#cbd5e1'
+          }}
+          onMouseLeave={e => {
+            e.currentTarget.style.boxShadow = 'none'
+            e.currentTarget.style.borderColor = '#e2e8f0'
+          }}
+        >
           <div style={{
             padding: '16px 20px', borderBottom: '1px solid #f1f5f9',
             display: 'flex', justifyContent: 'space-between', alignItems: 'center',
@@ -241,7 +260,24 @@ export default function DashboardPage() {
         </div>
 
         {/* Issues by Status */}
-        <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: '0.75rem', overflow: 'hidden', transition: 'box-shadow 0.2s ease' }}>
+        <div 
+          style={{ 
+            background: '#fff', 
+            border: '1px solid #e2e8f0', 
+            borderRadius: '0.75rem', 
+            overflow: 'hidden', 
+            transition: 'all 0.2s cubic-bezier(0.4, 0, 0.2, 1)',
+            cursor: 'default',
+          }}
+          onMouseEnter={e => {
+            e.currentTarget.style.boxShadow = '0 4px 6px -1px rgb(0 0 0/0.1), 0 2px 4px -2px rgb(0 0 0/0.1)'
+            e.currentTarget.style.borderColor = '#cbd5e1'
+          }}
+          onMouseLeave={e => {
+            e.currentTarget.style.boxShadow = 'none'
+            e.currentTarget.style.borderColor = '#e2e8f0'
+          }}
+        >
           <div style={{
             padding: '16px 20px', borderBottom: '1px solid #f1f5f9',
             display: 'flex', justifyContent: 'space-between', alignItems: 'center',
@@ -261,7 +297,24 @@ export default function DashboardPage() {
       </div>
 
       {/* Recent Activities Table */}
-      <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: '0.75rem', overflow: 'hidden', transition: 'box-shadow 0.2s ease' }}>
+      <div 
+        style={{ 
+          background: '#fff', 
+          border: '1px solid #e2e8f0', 
+          borderRadius: '0.75rem', 
+          overflow: 'hidden', 
+          transition: 'all 0.2s cubic-bezier(0.4, 0, 0.2, 1)',
+          cursor: 'default',
+        }}
+        onMouseEnter={e => {
+          e.currentTarget.style.boxShadow = '0 4px 6px -1px rgb(0 0 0/0.1), 0 2px 4px -2px rgb(0 0 0/0.1)'
+          e.currentTarget.style.borderColor = '#cbd5e1'
+        }}
+        onMouseLeave={e => {
+          e.currentTarget.style.boxShadow = 'none'
+          e.currentTarget.style.borderColor = '#e2e8f0'
+        }}
+      >
         {/* Card header */}
         <div style={{
           padding: '16px 20px', borderBottom: '1px solid #f1f5f9',

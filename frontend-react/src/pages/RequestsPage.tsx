@@ -317,7 +317,7 @@ export default function RequestsPage() {
   return (
     <div>
       {/* ── Category Tiles ── */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 14, marginBottom: 24 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(6, 1fr)', gap: 14, marginBottom: 24 }}>
         {CATEGORY_ORDER.map(key => {
           const cfg = CATEGORY_CONFIG[key]
           const Icon = cfg.icon

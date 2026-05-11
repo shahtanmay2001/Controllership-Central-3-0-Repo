@@ -29,6 +29,7 @@ const DialogContent = React.forwardRef<
   React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content> & { size?: "sm" | "md" | "lg" | "xl" }
 >(({ className, children, size = "md", ...props }, ref) => {
   const sizeWidths = { sm: 400, md: 520, lg: 680, xl: 1050 }
+  const [closeHovered, setCloseHovered] = React.useState(false)
   return (
     <DialogPortal>
       <DialogOverlay />
@@ -53,11 +54,17 @@ const DialogContent = React.forwardRef<
       >
         {children}
         <DialogPrimitive.Close
+          onMouseEnter={() => setCloseHovered(true)}
+          onMouseLeave={() => setCloseHovered(false)}
           style={{
             position: 'absolute', right: 16, top: 16,
             width: 28, height: 28, display: 'flex', alignItems: 'center', justifyContent: 'center',
-            borderRadius: 6, border: '1px solid #e2e8f0', background: '#fff',
-            color: '#64748b', cursor: 'pointer', transition: 'all 0.15s',
+            borderRadius: 6, 
+            border: `1px solid ${closeHovered ? '#fda4af' : '#e2e8f0'}`, 
+            background: closeHovered ? '#fff1f2' : '#fff',
+            color: closeHovered ? '#f43f5e' : '#64748b', 
+            cursor: 'pointer', 
+            transition: 'all 0.2s cubic-bezier(0.4, 0, 0.2, 1)',
           }}
         >
           <X className="h-4 w-4" />
